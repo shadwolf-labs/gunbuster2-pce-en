@@ -1,0 +1,43 @@
+# Top o Nerae! GunBuster Vol. 2 (PC Engine Super CD-ROM²) - English translation
+
+English fan translation of *Top o Nerae! GunBuster* Vol. 2 (トップをねらえ！ＧｕｎＢｕｓｔｅｒ, Riverhill Soft, RHCD-3005)
+by shadwolf-labs. Version 1.0. Vol. 1 has its own repository:
+[gunbuster1-pce-en](https://github.com/shadwolf-labs/gunbuster1-pce-en).
+
+![Title](screenshots/01_title.png)
+
+| | | |
+|---|---|---|
+| ![Contents](screenshots/02_contents.png) | ![Story](screenshots/03_story.png) | ![Story](screenshots/04_story.png) |
+| ![Mecha](screenshots/05_mecha.png) | ![Menu](screenshots/06_menu.png) | ![Characters](screenshots/07_profile.png) |
+
+## What is translated
+- Noriko's on-screen monologues and the story choices.
+- English subtitles for the spoken lines of the story scenes, both game-over endings and the ending (the songs
+  are not subtitled).
+- The title logo captions, the Contents menu and all of its extras: Characters (profile cards and spoken
+  answers), Mecha, Sound Collection, Outtake Lines (the answering-machine messages and outtakes, subtitled while
+  they play), the Radio Drama (its introduction and all eleven dramas) and Battle of Janken.
+- The staff credits and the system messages.
+- "Translation by shadwolf-labs" is on the Contents screen.
+- Names follow the English release of the anime: Noriko Takaya, Kazumi Amano, Jung Freud, Coach Ohta ...
+
+## Patching
+Download the patches from the [v1.0 release](https://github.com/shadwolf-labs/gunbuster2-pce-en/releases/tag/v1.0)
+and apply them with an xdelta patcher (Delta Patcher, xdelta3, xdeltaUI or Rom Patcher JS):
+
+- **Redump set** "Top o Nerae! GunBuster Vol. 2 (Japan)" ([redump 2630](http://redump.org/disc/2630/),
+  42 tracks): apply the Track 02 patch to Track 02 and the Track 42 patch to Track 42 (the game's backup copy of
+  the data track). Originals: Track 02 CRC32 `012dcaa9`, Track 42 CRC32 `e9cee1af`.
+- **Single .bin** of all 42 tracks (511,872,816 bytes, CRC32 `78914103`, e.g. from `chdman extractcd` or
+  binmerge): apply the single-file patch.
+
+Full instructions and all checksums (original and patched) are in `README.txt` in the release; the zip in the
+release has every file with its full name. Needs the Super CD-ROM² System Card 3.0.
+
+## This repository
+The tools used to make the translation (Python): ADPCM voice subtitle engines for the story scenes and the extras
+(`tools/subs2.py`, `tools/clips2.py`, `tools/janken2.py`), CD-audio subtitles (`tools/clips2.py`), picture and
+menu patches (`tools/menu2.py`, `tools/v2logo.py`), disc builder (`tools/build_v2.py`), emulator test automation
+(`tools/gg.py`), release patch maker (`tools/make_release.py`). Technical notes in `NOTES.md`, translation
+decisions in `docs/DECISIONS.md`, names in `docs/GLOSSARY.md`. No game data or game text is included.

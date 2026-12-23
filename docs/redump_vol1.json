@@ -1,0 +1,47 @@
+{
+ "redump": 37039,
+ "title": "Top o Nerae! GunBuster Vol. 1 (Japan)",
+ "url": "http://redump.org/disc/37039/",
+ "tracks": [
+  {
+   "track": 1,
+   "type": "Audio",
+   "size": 7914480,
+   "crc32": "b979500c",
+   "md5": "a25a2c129b7100092cc40e9b6e176a63",
+   "sha1": "9ac3f1a11d434d186466917f1c7955bf7670c910"
+  },
+  {
+   "track": 2,
+   "type": "Data/Mode 1",
+   "size": 136281936,
+   "crc32": "ffaa17cd",
+   "md5": "e82a93eb0fb117f3a12e256c5e456801",
+   "sha1": "1931d4203ec6a8d0f32bf922e163b912dea8037d"
+  },
+  {
+   "track": 3,
+   "type": "Audio",
+   "size": 19239360,
+   "crc32": "a1cc9d7c",
+   "md5": "b367b3ea6dc9d671c3036baf5d2b6d46",
+   "sha1": "f64b09f71f6ad670127ae88dc88ef15e3f5c1585"
+  },
+  {
+   "track": 4,
+   "type": "Audio",
+   "size": 25206384,
+   "crc32": "da89670e",
+   "md5": "ac7904296d79b989d83c0bbd2d86b0f6",
+   "sha1": "7382df90af8d4450b80a9d236e55d2cb599b2dda"
+  },
+  {
+   "track": 5,
+   "type": "Data/Mode 1",
+   "size": 135936192,
+   "crc32": "b08d861e",
+   "md5": "96b6064a8d936ae6ad3070c32db16a56",
+   "sha1": "0b67494c8ff60692a83fea325799190c95916cb4"
+  }
+ ]
+}

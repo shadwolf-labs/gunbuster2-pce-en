@@ -1,0 +1,343 @@
+{
+ "redump": 2630,
+ "title": "Top o Nerae! GunBuster Vol. 2 (Japan)",
+ "url": "http://redump.org/disc/2630/",
+ "tracks": [
+  {
+   "track": 1,
+   "type": "Audio",
+   "size": 7914480,
+   "crc32": "b979500c",
+   "md5": "a25a2c129b7100092cc40e9b6e176a63",
+   "sha1": "9ac3f1a11d434d186466917f1c7955bf7670c910"
+  },
+  {
+   "track": 2,
+   "type": "Data/Mode 1",
+   "size": 78178128,
+   "crc32": "012dcaa9",
+   "md5": "6390199a212b04cfaf0e3922cb530e3e",
+   "sha1": "dea6b8e913b3196516665f951815cb44c3425e9e"
+  },
+  {
+   "track": 3,
+   "type": "Audio",
+   "size": 19067664,
+   "crc32": "f804c0f3",
+   "md5": "f1088db669d58b349d67064866ed3daa",
+   "sha1": "da181b28023d1e2da32c428afba7774f831e90a1"
+  },
+  {
+   "track": 4,
+   "type": "Audio",
+   "size": 25617984,
+   "crc32": "0b39d5b9",
+   "md5": "fb147b74f0795b0245a82718045a9f13",
+   "sha1": "ea6b293443aefb0df5c410da80e5907d1decef00"
+  },
+  {
+   "track": 5,
+   "type": "Audio",
+   "size": 5769456,
+   "crc32": "23b13bbe",
+   "md5": "076458870816cc8f2e06ec0f9819b710",
+   "sha1": "9461bc9c5bc92dbde67b3df03f378e82126bc9df"
+  },
+  {
+   "track": 6,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "63447889",
+   "md5": "21afa29ca66fad839de3c0a4793a896f",
+   "sha1": "bb8e823fb08b89ac74d0301c69668c2ce5a752be"
+  },
+  {
+   "track": 7,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "dbd2882f",
+   "md5": "9346217bcbbe868266e0d4b5b3ae0ea6",
+   "sha1": "36373a8dfedaa1713bb6b77c7b22c058166cfaf4"
+  },
+  {
+   "track": 8,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "09e945e5",
+   "md5": "cc233661df494b80983260bbf381c0eb",
+   "sha1": "efa834b73be360fee314306a92081ab8adf14036"
+  },
+  {
+   "track": 9,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "8b7e60f2",
+   "md5": "f5a6b6c5e3f101ffcf1f9dddcd684d0e",
+   "sha1": "93371283c5ff218714c5b553ba6c6e875cdbe81f"
+  },
+  {
+   "track": 10,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "bcecb262",
+   "md5": "4e7eb41afdcac5ffd6fd12035c3fa97f",
+   "sha1": "dd8789658067bb0c1bd85ce26874bb2ba1a09cb1"
+  },
+  {
+   "track": 11,
+   "type": "Audio",
+   "size": 2526048,
+   "crc32": "82efc38a",
+   "md5": "aa689ed6f4aa5d293137c6fd0da5ef90",
+   "sha1": "ba9b7c5a758e7396fb32ab776daf32311750f12a"
+  },
+  {
+   "track": 12,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "88a406b5",
+   "md5": "bc75d75bac25137d3137afd06a6592cd",
+   "sha1": "d06f10809ede3908d5072e2adaf243e455ac80ef"
+  },
+  {
+   "track": 13,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "74810b99",
+   "md5": "338620fd0914a9a6634a5dd3a1965925",
+   "sha1": "9f1173caba2d76c40dbc8a9a45057377822740b4"
+  },
+  {
+   "track": 14,
+   "type": "Audio",
+   "size": 907872,
+   "crc32": "cdaea46c",
+   "md5": "43df6a10a1c334ade514e457056e6128",
+   "sha1": "b75dc2ed9eca9976eb4164026725da78568e1418"
+  },
+  {
+   "track": 15,
+   "type": "Audio",
+   "size": 2361408,
+   "crc32": "27a0f6fa",
+   "md5": "3cc07c5ddf0d54c40d006a26b471a740",
+   "sha1": "f6e7fb87337f556ad65b2ec92b2513698415fb17"
+  },
+  {
+   "track": 16,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "09e52594",
+   "md5": "ca12e29f548fe5332f414cb162274925",
+   "sha1": "6c05765c3307d85e4bca1809e7cebecd79edf569"
+  },
+  {
+   "track": 17,
+   "type": "Audio",
+   "size": 3186960,
+   "crc32": "ebe72e1e",
+   "md5": "0c25214bd096184b51f30a6f746cc978",
+   "sha1": "8e04e9b8d90412ed5eb088d67d62f6c93614af2a"
+  },
+  {
+   "track": 18,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "71017145",
+   "md5": "a7fdedbdc9f3fdfde25d5bbff1ddf477",
+   "sha1": "01613c3c4ae3f2ec537844df20c8fe79efe1e250"
+  },
+  {
+   "track": 19,
+   "type": "Audio",
+   "size": 929040,
+   "crc32": "02abdba8",
+   "md5": "59666881d2a36f938e2ba94e75a0073f",
+   "sha1": "fcf835663a1f6e3dbebffd7a19ea6cd2309f2ff7"
+  },
+  {
+   "track": 20,
+   "type": "Audio",
+   "size": 1070160,
+   "crc32": "c7883ebf",
+   "md5": "da5c36d3accc67d0b2a78d64027f011e",
+   "sha1": "7acec6d150e57f42b055987b252f432ca918c38b"
+  },
+  {
+   "track": 21,
+   "type": "Audio",
+   "size": 3784368,
+   "crc32": "b8d9eaef",
+   "md5": "6acc40659bcac39d5793b26db926dcd6",
+   "sha1": "339a41afcca7ec23e9c982c57661520a219e4468"
+  },
+  {
+   "track": 22,
+   "type": "Audio",
+   "size": 921984,
+   "crc32": "198efe9d",
+   "md5": "844a6fba6c2de4f64499faea87496414",
+   "sha1": "139a00006f26200d75e2ad48d5fa0d0422d95aaa"
+  },
+  {
+   "track": 23,
+   "type": "Audio",
+   "size": 2436672,
+   "crc32": "8510741b",
+   "md5": "0c0e5a174174fcf0c22673a8a5a436bf",
+   "sha1": "d93ede7d1a2b1aaf4e024ac0346097e2745230a9"
+  },
+  {
+   "track": 24,
+   "type": "Audio",
+   "size": 1023120,
+   "crc32": "5cbada6f",
+   "md5": "e8015d251593a6e0f8b7e79c4f3b5d31",
+   "sha1": "b77218f1ea0ac637eb832b5bebb6f07ee3d9ef10"
+  },
+  {
+   "track": 25,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "6b396f11",
+   "md5": "2df5f4b425ef239051472fc613f7232c",
+   "sha1": "299b268321931540a9eb4cf725185ee2af261cde"
+  },
+  {
+   "track": 26,
+   "type": "Audio",
+   "size": 1999200,
+   "crc32": "213c17c1",
+   "md5": "6a5c2e1f4b51966ae957aa95f1985ac5",
+   "sha1": "e7d07d3bc6b8f176ad73e4017d546187560cf499"
+  },
+  {
+   "track": 27,
+   "type": "Audio",
+   "size": 12204528,
+   "crc32": "08d30df5",
+   "md5": "182ede391462b1089e70c369cc265d47",
+   "sha1": "df2a4d50b4470f77583d2a953fb408a5c87894ca"
+  },
+  {
+   "track": 28,
+   "type": "Audio",
+   "size": 19284048,
+   "crc32": "89f3536d",
+   "md5": "9e5e768e86f9408c7628cc668b8bad7a",
+   "sha1": "3fd9083466c9be2e4e1e9caeb1fe40e8c1e22fbf"
+  },
+  {
+   "track": 29,
+   "type": "Audio",
+   "size": 22635648,
+   "crc32": "f2a9105b",
+   "md5": "ef25e3f48b2d0068e0b1dd62a02c5f82",
+   "sha1": "4cc1322df7c1ce885b854bedb8bd8da43b2b4a9c"
+  },
+  {
+   "track": 30,
+   "type": "Audio",
+   "size": 24839472,
+   "crc32": "f41bcda4",
+   "md5": "47343ef259af0af4e6d82994b8f23b3f",
+   "sha1": "44bda0ef0e8bc4e6b31f831a522b0f986e0cad18"
+  },
+  {
+   "track": 31,
+   "type": "Audio",
+   "size": 28263984,
+   "crc32": "3fccf27d",
+   "md5": "d320ac946227242d9e5f2ccc0bf1c46d",
+   "sha1": "174ee7474f868a4b61c17fe8141a2e6ab51f69b1"
+  },
+  {
+   "track": 32,
+   "type": "Audio",
+   "size": 16988496,
+   "crc32": "a01ed219",
+   "md5": "be6a0e62834dc90cde376a3811596832",
+   "sha1": "f7f973d204f1789048c25a4e903551886ffb95be"
+  },
+  {
+   "track": 33,
+   "type": "Audio",
+   "size": 24827712,
+   "crc32": "5f170436",
+   "md5": "5f5bf945064212c3e700d1acf17cdf35",
+   "sha1": "6ad22168f31a545b4ba90d7cde13faef57e9eed9"
+  },
+  {
+   "track": 34,
+   "type": "Audio",
+   "size": 38255280,
+   "crc32": "4037dc70",
+   "md5": "e0fbb6430f0bcdd3fcd745a2b642ae1b",
+   "sha1": "00314c506f7fddd740b4e63d130ab54d66908546"
+  },
+  {
+   "track": 35,
+   "type": "Audio",
+   "size": 21600768,
+   "crc32": "b95be72d",
+   "md5": "7640d0ba8e585d01b9b1cdfbe8ad8241",
+   "sha1": "506236352941f5b06393fd972df79f6b7cef4ba6"
+  },
+  {
+   "track": 36,
+   "type": "Audio",
+   "size": 15349152,
+   "crc32": "a467db31",
+   "md5": "e3d5f3aafbc689d011d4c4c9fad0e727",
+   "sha1": "b3e462d3a5f2fb165a29db9657b388d64b4b5c89"
+  },
+  {
+   "track": 37,
+   "type": "Audio",
+   "size": 23143680,
+   "crc32": "c48c88e9",
+   "md5": "7108d6c5932720b3b384412cc369db26",
+   "sha1": "62fb1d61faad4f7713e1acd156bb5785b175b456"
+  },
+  {
+   "track": 38,
+   "type": "Audio",
+   "size": 1350048,
+   "crc32": "79174554",
+   "md5": "c0e1e8045408bdf39cc9e26df398ee7c",
+   "sha1": "c05e3edff150921e79ed3c128e027fe091b6debc"
+  },
+  {
+   "track": 39,
+   "type": "Audio",
+   "size": 9280992,
+   "crc32": "095b8177",
+   "md5": "802fc8a051fac0c3d9e329cb3c48cab4",
+   "sha1": "994642f5323f3cb1afadac6df3e7bc0be2193aa3"
+  },
+  {
+   "track": 40,
+   "type": "Audio",
+   "size": 10560480,
+   "crc32": "6fb46392",
+   "md5": "10cb0ea7abefbbf4245c1c2e7e7e7f15",
+   "sha1": "932765725ce8b6d84ce6036e3fb70559e70e7f40"
+  },
+  {
+   "track": 41,
+   "type": "Audio",
+   "size": 705600,
+   "crc32": "587f1fd5",
+   "md5": "75bae396ea21793832e6e4256289af6f",
+   "sha1": "6a8db18c70b3b51f588db51e57712a60d6c182d9"
+  },
+  {
+   "track": 42,
+   "type": "Data/Mode 1",
+   "size": 77832384,
+   "crc32": "e9cee1af",
+   "md5": "95ec57bf15a2f6a79b86e606155b5c67",
+   "sha1": "701271780578b05a65102ad9506b34f228c5a5d1"
+  }
+ ]
+}

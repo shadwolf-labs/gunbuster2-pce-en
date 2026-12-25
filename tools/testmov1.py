@@ -23,7 +23,7 @@ for m in sorted(int(k) for k in CUES):
     if used + len(b) > 2044: n += 1; used = 0
     msec[m] = n; used += len(b)
 R = subs1.build(msec); L = R['labels']; PLAY = '%04X' % L['PLAY']
-OUT = f'{P}/captures/movies/{A["name"]}'; os.makedirs(OUT, exist_ok=True)
+TMP = 'tmp' + str(A.get('tag', '')); OUT = f'{P}/captures/movies/{A["name"]}'; os.makedirs(OUT, exist_ok=True)
 def st(): return json.loads(text(g.call('debug_get_status')))
 def bp(a, on):
     try: g.call('set_breakpoint' if on else 'remove_breakpoint', address=a, **({'execute': True} if on else {}))
@@ -51,7 +51,7 @@ for m in (A['movies'] or sorted(int(k) for k in CUES)):
     t0 = time.time()
     pc = run_to([PLAY])
     if pc != PLAY: res = dict(movie=m, error='no PLAY', pc=pc); print(json.dumps(res)); open(f'{OUT}/results.jsonl', 'a').write(json.dumps(res) + '\n'); continue
-    shot(g, f'{OUT}/tmp_pre.png')
+    shot(g, f'{OUT}/{TMP}_pre.png')
     cues = CUES.get(str(m), []); dark = FADES.get(str(m), {}).get('dark', [])
     marks = []
     for s, e, lines in cues:
@@ -63,17 +63,17 @@ for m in (A['movies'] or sorted(int(k) for k in CUES)):
     marks.sort(); now = 0; shots = []
     for f, kind, label in marks:
         if f > now: frames(g, f - now); now = f
-        p = f'{OUT}/tmp_{len(shots):03d}.png'; shot(g, p); shots.append((f, kind, label, p))
+        p = f'{OUT}/{TMP}_{len(shots):03d}.png'; shot(g, p); shots.append((f, kind, label, p))
     pc = run_to(['6074'], limit=240); ended = pc == '6074'
-    g.call('debug_continue'); frames(g, 30); shot(g, f'{OUT}/tmp_end.png')
+    g.call('debug_continue'); frames(g, 30); shot(g, f'{OUT}/{TMP}_end.png')
     W = 4; cw, ch = 256, 242 + 28
     sheet = Image.new('RGB', (cw * W, ch * ((len(shots) + W) // W)), 'white'); d = ImageDraw.Draw(sheet)
-    for i, (f, kind, label, p) in enumerate(shots + [(now, 'end+30', '', f'{OUT}/tmp_end.png')]):
+    for i, (f, kind, label, p) in enumerate(shots + [(now, 'end+30', '', f'{OUT}/{TMP}_end.png')]):
         x, y = (i % W) * cw, (i // W) * ch
         sheet.paste(Image.open(p).convert('RGB'), (x, y)); d.text((x + 2, y + 244), f'{f} {kind}', fill='black')
         d.text((x + 2, y + 256), label[:42], fill='blue')
     nocue = [f for f, kind, label, p in shots if kind == 'cue' and white(p) < 20]
-    textdark = [f for f, kind, label, p in shots if kind == 'pre-dark' and white(p) > white(f'{OUT}/tmp_pre.png')]
+    textdark = [f for f, kind, label, p in shots if kind == 'pre-dark' and white(p) > white(f'{OUT}/{TMP}_pre.png')]
     same = sum(1 for i, (f, kind, label, p) in enumerate(shots)
                if kind == 'cue' and i + 1 < len(shots) and shots[i + 1][1] == 'after'
                and boxim(p).tobytes() == boxim(shots[i + 1][3]).tobytes())
@@ -81,6 +81,6 @@ for m in (A['movies'] or sorted(int(k) for k in CUES)):
     open(out[:-4] + '.txt', 'w', encoding='utf-8').write('\n'.join(f'{f}\t{k}\t{l}' for f, k, l, _ in shots))
     for _, _, _, p in shots: os.remove(p)
     res = dict(movie=m, cues=len(cues), darks=len(dark), cue_without_text=nocue, text_before_dark=textdark,
-               same_box=same, ended=ended, end_white=white(f'{OUT}/tmp_end.png'), sheet=out, sec=round(time.time() - t0))
+               same_box=same, ended=ended, end_white=white(f'{OUT}/{TMP}_end.png'), sheet=out, sec=round(time.time() - t0))
     print(json.dumps(res)); open(f'{OUT}/results.jsonl', 'a').write(json.dumps(res) + '\n')
     g.call('debug_pause')

@@ -785,7 +785,7 @@ def chunks(text, width, maxl):
     if cur: out.append(cur)
     return [wrap(c, width) for c in out]
 
-def cues_for(rows, D, vlen, width, maxl, fps=None, push=False, tail=0, audio=None):
+def cues_for(rows, D, vlen, width, maxl, fps=None, push=False, tail=0, audio=None, fitted=False):
     """rows [(row index, row)] of one clip -> [(start, end, lines)] in frames from the clip start.
     audio: the clip's sound file - row times fitted to the speech in it, boxes split at pauses (tools/snap.py)."""
     import snap
@@ -796,7 +796,8 @@ def cues_for(rows, D, vlen, width, maxl, fps=None, push=False, tail=0, audio=Non
         cs = chunks(v[1], width, maxl)
         if sp:
             hi = rl[k + 1][1]['start'] + 0.2 if k + 1 < len(rl) else 1e9
-            rs, re_ = sp.fit_row(rs, re_, prev_e + 0.02, hi); prev_e = re_
+            if not fitted: rs, re_ = sp.fit_row(rs, re_, prev_e + 0.02, hi)   # (fitted: times come from the words)
+            prev_e = re_
             for (a2, b2), c in zip(sp.split(rs, re_, [len(' '.join(c)) for c in cs]), cs):
                 out.append([round(a2 * fps), round(b2 * fps), c])
             continue
@@ -816,7 +817,7 @@ def cues_for(rows, D, vlen, width, maxl, fps=None, push=False, tail=0, audio=Non
                 out[k + 1][0] = ns; out[k][1] = ns - GAP
         for k in range(len(out) - 2, -1, -1):                         # still too short: join the next one if
             a, b = ' '.join(out[k][2]), ' '.join(out[k + 1][2])       # both fit its lines ("Right? Right.")
-            if out[k][1] - out[k][0] < 24 and len(wrap(a + ' ' + b, width)) <= maxl:
+            if out[k][1] - out[k][0] < 24 and out[k + 1][0] - out[k][0] < 60 and len(wrap(a + ' ' + b, width)) <= maxl:   # (not over a pause)
                 out[k + 1] = [out[k][0], out[k + 1][1], wrap(a + ' ' + b, width)]; del out[k]
     for k, c in enumerate(out):                                       # short cue: stretch to 45 frames if room
         nxt = out[k + 1][0] - GAP if k + 1 < len(out) else lim
@@ -825,28 +826,40 @@ def cues_for(rows, D, vlen, width, maxl, fps=None, push=False, tail=0, audio=Non
     def join(x, y):
         m = wrap(' '.join(x) + ' ' + ' '.join(y), width); return m if len(m) <= maxl else None
     out = mindur.lengthen(out, lim, GAP, join=join, tag='clip', minf=round(mindur.CLIPMIN * (fps or FPS) / 60))
+    read_time(out, lim, GAP)
     for c in out: assert c[1] - c[0] >= 12, c
     return [tuple(c) for c in out]
+
+def read_time(out, lim, gap, dark=()):
+    """User's rule (2026-12-24): a line stops with the voice; one that would just flash by is held to 1.5 s, never into the next
+    line, a fade or the end."""
+    for k, c in enumerate(out):
+        top = min(lim, out[k + 1][0] - gap if k + 1 < len(out) else lim, *[a - 1 for a, b in dark if a > c[0]])
+        c[1] = max(c[1], min(top, c[0] + 90))
 
 def cd_cues():
     """[(track, pseudo file 296 + track, geo, cues)] for the CD-audio tracks with a screen. Cue times in 60ths of a
     second from the track start (the glue sets the clock from CD_SUBQ: (min * 60 + sec) * 60 + frame * 13 / 16)."""
     import json
     sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'script'))
-    import v2_cdda_draft as CD
-    out = []
+    import v2_cdda_draft as CD, retime2
+    out = []; RT = retime2.cd_times()                              # radio dramas: times fitted to the words (2026-12-24)
     for t, L in sorted(CD.T.items()):
         if t not in CD_SCREEN: continue
         root = os.path.join(os.path.dirname(__file__), '..', 'work', 'v2_cdda')
         j = json.load(open(os.path.join(root, f'track{t:02d}.flac.asr.json'), encoding='utf-8'))
         segs = j['segments'] if isinstance(j, dict) else j
         assert len(segs) == len(L), t
-        rows = [(i, dict(start=sg['start'], end=sg['end'])) for i, sg in enumerate(segs)]
-        D = {i: (None, en.lstrip('?')) for i, en in enumerate(L) if en}
+        fitd = CD_SCREEN[t] == 'radio'
+        if fitd: rows = [(i, dict(start=x[0], end=x[1])) for i, x in enumerate(RT[t])]; D = {i: (None, x[2]) for i, x in enumerate(RT[t])}
+        else:
+            new = retime2.cd_new(t)                              # outtake lines: + lines that had no subtitle
+            al = sorted([(sg['start'], sg['end'], en.lstrip('?')) for sg, en in zip(segs, L) if en] + new)
+            rows = [(i, dict(start=x[0], end=x[1])) for i, x in enumerate(al)]; D = {i: (None, x[2]) for i, x in enumerate(al)}
         name = CD_SCREEN[t]; g = geo(name); g['fast'] = True       # played on a settled screen
         width = (g['w'] * 8 - 8) // 6; maxl = g['h'] // 2
-        vlen = round(max(sg['end'] for sg in segs) * 60) + 60
-        cs = cues_for(rows, D, vlen, width, maxl, fps=60, push=True, audio=os.path.join(root, f'track{t:02d}.flac'))
+        vlen = round(max([sg['end'] for sg in segs] + [r['end'] for _, r in rows]) * 60) + 60
+        cs = cues_for(rows, D, vlen, width, maxl, fps=60, push=True, audio=os.path.join(root, f'track{t:02d}.flac'), fitted=fitd)
         if cs: out.append((t, 110 + CDID0 + int(str(t), 16), g, cs))   # id from the track's BCD byte
     return out
 

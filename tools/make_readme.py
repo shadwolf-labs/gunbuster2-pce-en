@@ -21,6 +21,15 @@ extras: Characters (the profile cards and spoken answers), Mecha, Sound Collecti
 answering-machine messages and outtakes, subtitled while they play), the Radio Drama (its introduction and all
 eleven dramas), Battle of Janken, and the system messages (backup memory full, wrong System Card, "The End").""",
 }
+HISTORY = {
+1: ['1.1 (2026-12-24)  Subtitles re-timed throughout: they now start and stop with the voice.',
+    '                  Added short lines that had no subtitle (three scenes had none at all), and corrected',
+    '                  some lines.',
+    '1.0 (2026-12-22)  First release.'],
+2: ['1.1 (2026-12-24)  Subtitles re-timed throughout: they now start and stop with the voice.',
+    '                  Added short lines that had no subtitle, and corrected some lines and names.',
+    '1.0 (2026-12-22)  First release.'],
+}
 NOTSUB = {1: 'Songs are not subtitled.', 2: 'Songs are not subtitled.'}
 
 def ck(b): return dict(size=len(b), crc32='%08x' % zlib.crc32(b), md5=hashlib.md5(b).hexdigest())
@@ -79,7 +88,7 @@ def main(vol, new, out, version='1.0', date=''):
           'Converting it to the Redump layout (set A) and using that patch is the reliable way round that.', '',
           '-' * 108, 'WHAT IS TRANSLATED', textwrap.fill(' '.join(WHAT[vol].split()), 108), NOTSUB[vol], '',
           f'Project page: {REPO[vol]}', '',
-          'VERSION HISTORY', f'{version}' + (f' ({date})' if date else '') + '  First release.', '']
+          'VERSION HISTORY'] + HISTORY[vol] + ['']
     open(os.path.join(out, 'README.txt'), 'w', encoding='utf-8', newline='\r\n').write('\n'.join(L))
     print('README', os.path.join(out, 'README.txt'), len(changed), 'changed tracks')
 

@@ -44,9 +44,10 @@ def loader(size, csize=0):
 def movie_cues(fades, loads):
     import v1_voice_draft as V
     rows = json.load(open(os.path.join(ROOT, 'work', 'v1_voice_rows.json'), encoding='utf-8'))
-    out = {}
-    for m in sorted({r['mov'] for r in rows}):
-        vr = [(i, x) for i, x in enumerate(rows) if x['mov'] == m]
+    import retime1                                               # line times fitted to the speech (2026-12-24)
+    T = retime1.times(); out = {}
+    for m in sorted(T):
+        vr = [(0, None)]; D = {0: ('', '', '', T[m])}
         w = wave.open(os.path.join(ROOT, 'work', 'v1_movies', 'mov%03d.wav' % m))
         vlen = round(w.getnframes() / w.getframerate() * build_v2.FPS)
         lm = loads.get(m)
@@ -54,23 +55,92 @@ def movie_cues(fades, loads):
         fm = fades.get(m)
         dark = list(fm['dark']) if fm else []
         win = [[max(0, a - LOAD_BEFORE), b + LOAD_AFTER] for a, b in (lm['loads'] if lm else [])]
+        for k in range(len(win) - 1, 0, -1):                          # reads that touch once widened: one window
+            if win[k][0] <= win[k - 1][1] + 1: win[k - 1][1] = max(win[k][1], win[k - 1][1]); del win[k]
         if lm and not lm['loads'] and lm.get('frames'):              # movie ended before the player's first sound poll:
             win = [[0, lm['frames'] + LOAD_AFTER]]                    # the subtitle code never runs in it (movies 29, 34)
         nd = len(build_v2.DROPPED)
-        cues = build_v2.cues_for_voice(1000 + m, vr, V.D, vlen, sorted(dark), win)
-        cues = early(m, cues, build_v2.DROPPED[nd:], win, vlen - build_v2.GUARD, dark)
-        if cues: out[m] = cues
+        cues = build_v2.cues_for_voice(1000 + m, vr, D, vlen, sorted(dark), win)
+        cues = early(m, cues, build_v2.DROPPED[nd:], win, vlen - build_v2.GUARD, dark, round(T[m][0][0] * build_v2.FPS))
+        if cues: out[m] = build_v2.linger(1000 + m, stop(m, pull(m, unjoin(m, cues, T[m], win, vlen - build_v2.GUARD, dark), T[m], win, dark), T[m], win, dark), vlen - build_v2.GUARD, dark, win)
     return out
+
+def pull(m, cues, lines, win, dark):
+    """A box that starts later than its voice moves to the frame nearest the voice where the engine can draw it (2026-12-24, user: "too
+    late"): outside disc reads and blacks; the line before it gives way but keeps at least 45 frames."""
+    G = build_v2; rules = G.dark_rules(1000 + m, dark); n = lambda t: ' '.join(t.split())
+    def ok(f): return not [1 for a, b in win if a <= f <= b] and not [1 for a, b, k in rules
+                          if (a <= f <= b if k == 'flash' else a - G.MARGIN <= f <= b + G.MARGIN)]
+    for k, c in enumerate(cues):
+        t = n(' '.join(c[2])); v = [l[0] for l in lines if t.startswith(n(' '.join(G.wrap(l[2])))) and abs(l[0] * G.FPS - c[0]) < 200]
+        if not v or c[0] == 0: continue
+        want = round(min(v, key=lambda x: abs(x * G.FPS - c[0])) * G.FPS)
+        if c[0] - want <= 6: continue
+        for f in sorted(range(max(1, 2 * want - c[0] + 1), c[0]), key=lambda f: abs(f - want)):
+            if not ok(f) or [1 for a, b, kd in rules if kd == 'dark' and a > 0 and a - G.MARGIN <= c[0] and b + G.MARGIN >= f]: continue
+            if k:
+                e = min(cues[k - 1][1], f - G.GAP)
+                while e > cues[k - 1][0] and not ok(e): e -= 1
+                if e - cues[k - 1][0] < 45: continue
+                cues[k - 1][1] = e
+            c[0] = f; break
+    return cues
+
+def stop(m, cues, lines, win, dark):
+    """User's rule (2026-12-24): a subtitle stops with the voice. A box still up after its last spoken line has ended goes at the
+    first frame the engine can clear it (it can't during a disc read; never in / next to a black)."""
+    G = build_v2; rules = G.dark_rules(1000 + m, dark); n = lambda t: ' '.join(t.split())
+    for c in cues:
+        if c[1] >= 0xFF00: continue
+        t = n(' '.join(c[2])); v = [l[1] for l in lines if n(' '.join(G.wrap(l[2]))) in t and abs(l[0] * G.FPS - c[0]) < 400]
+        if not v: continue
+        for e in range(max(round(max(v) * G.FPS), c[0] + 60), c[1]):
+            if [1 for a, b in win if a <= e <= b] or [1 for a, b, k in rules if (a <= e <= b if k == 'flash' else a - G.MARGIN <= e <= b + G.MARGIN)]: continue
+            c[1] = e; break
+    return cues
+
+def unjoin(m, cues, lines, win, lim, dark):
+    """A box holding several spoken lines (joined because of a disc read) is split again where both parts can be on
+    screen >= 1 s, the second starting as near its own voice as the disc reads / blacks allow."""
+    G = build_v2; Q = G.FPS; rules = G.dark_rules(1000 + m, dark); cues = [list(c) for c in cues]; k = 0
+    def ok(f): return not [1 for a, b in win if a <= f <= b] and not [1 for a, b, kd in rules
+                          if (a <= f <= b if kd == 'flash' else a - G.MARGIN <= f <= b + G.MARGIN)]
+    while k < len(cues):
+        s, e, tx = cues[k]; t = ' '.join(' '.join(tx).split()); best = None
+        if e != 0xFFFF:
+            top = min(cues[k + 1][0] - G.GAP if k + 1 < len(cues) else lim, e + 60)
+            for i in range(len(lines) - 1):
+                a = ' '.join(' '.join(G.wrap(lines[i][2])).split()); b = ' '.join(' '.join(G.wrap(lines[i + 1][2])).split())
+                cut = t.find(a + ' ' + b)
+                if cut < 0: continue
+                want = round(lines[i + 1][0] * Q)
+                for f in range(s + 60 + G.GAP, top - 59):
+                    if not (ok(f) and ok(f - G.GAP)) or abs(f - want) > 45: continue
+                    ends = [x for x in range(max(f + 60, min(e, top)), top + 1) if ok(x) and not
+                            [1 for da, db, kd in rules if kd == 'dark' and da - G.MARGIN <= x and db + G.MARGIN >= f]]
+                    if ends and (best is None or abs(f - want) < best[0]): best = (abs(f - want), f, ends[0], cut + len(a))
+        if best:
+            _, f, e2, cut = best
+            cues[k:k + 1] = [[s, f - G.GAP, G.wrap(t[:cut])], [f, e2, G.wrap(t[cut + 1:])]]; continue
+        k += 1
+    return cues
 
 EARLY = []    # (movie, start, end, text) - lines said during the movie's first disc read, shown from frame 0
 
-def early(m, cues, dropped, win, lim, dark):
+def early(m, cues, dropped, win, lim, dark, s0=9999):
     """A line said during the movie's first chunk read (no room after it): shown at clock 0 by the engine's PLAY hook
     (before that read starts), kept on through the read, hidden after it - or by MEND (AD_STOP) when the movie ends
     first (end $FFFF). Tested in game (testmov1); DECISIONS.md 'Vol. 1 lines said during the first disc read'."""
     G = build_v2
     first = [d for d in dropped if win and d[1] <= win[0][1]]
     if not first:
+        # the first line starts during the first disc read (~2 s; the engine can't run): shown from clock 0 when that is
+        # nearer to the speech than after the read (2026-12-24; before, ~100 movies opened with a 2 s late line)
+        if win and win[0][0] == 0 and cues and win[0][1] < cues[0][0] <= win[0][1] + 12 and s0 <= 0.55 * win[0][1] \
+                and not [1 for a, b, k in G.dark_rules(1000 + m, dark) if k == 'dark' and not (a == 0 and b <= 8) and a - G.MARGIN <= cues[0][1]]:
+            # (a movie's own first <= 9 black frames don't count: the text is drawn before them, nothing runs in them; user 2026-12-24)
+            EARLY.append((m, 0, cues[0][1], ' '.join(cues[0][2])))
+            return [[0, cues[0][1], cues[0][2]]] + cues[1:]
         # a line said during the first read and shown right after it, but too short there (under 1 s, user
         # 2026-12-21; short movies): shown from clock 0 like the lines above, same end
         if win and cues and win[0][1] < cues[0][0] <= win[0][1] + 12 and cues[0][1] - cues[0][0] < 60 \
@@ -140,6 +210,9 @@ def main(name='vol1_subA'):
     for o, b in xpics1.build(orig): data[o:o + len(b)] = b             # extras pictures in English (tools/xpics1.py)
     for o, b in v1logo.build(orig): data[o:o + len(b)] = b             # title logo in English (tools/v1logo.py)
     for o, b in bkwarn.build(orig, 1):                                    # backup-RAM-full warning screen (tools/bkwarn.py)
+        assert data[o:o + len(b)] == orig[o:o + len(b)]; data[o:o + len(b)] = b
+    import savemenu                                                    # save / resume / retry menus (tools/savemenu.py)
+    for o, b in savemenu.build(orig, 1):
         assert data[o:o + len(b)] == orig[o:o + len(b)]; data[o:o + len(b)] = b
     import stress1                                                     # story panel label ストレス -> STRESS (tools/stress1.py)
     for o, b in stress1.build(orig):

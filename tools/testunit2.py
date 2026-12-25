@@ -1,5 +1,5 @@
 """Exec'd inside ggserve: test Vol. 2 subtitles scene by scene from the jump states work/units/uNN.state.
-ARGS: disc (cue), name (build name, for work/test/<name>_cues.json), units (list), states (folder, default work/units;
+ARGS: entry (one state paused at $5C07 instead of states), tag (own temp names, several servers), disc (cue), name (build name, for work/test/<name>_cues.json), units (list), states (folder, default work/units;
 Geargrafx refuses a save whose CRC32 of data sectors 1-64 differs from the disc's -> work/units_I: copies re-stamped).
 For each unit: load the state, write the current engine (tools/subs2 build) into bank $85 and the stub into
 $4BC1 (the state holds the engine of the build it was made with), run to each voice start, then step frame-exactly
@@ -30,10 +30,12 @@ def box(path):
 
 g.call('load_media', file_path=A['disc'])
 for u in A['units']:
-    r = g.call('load_state_file', file_path=f'{P}/{A.get("states", "work/units")}/u{u:02d}.state')
+    r = g.call('load_state_file', file_path=A['entry'] if A.get('entry') else f'{P}/{A.get("states", "work/units")}/u{u:02d}.state')
     assert 'error' not in text(r), ('save state refused (disc fingerprint = data sectors 1-64 differs?)', u, text(r))
     poke(2, 5 * 0x2000 + (subs2.BASE - 0xC000), R['blob'])
     a, code = R['stub']; poke(14, a, code)                          # area 14 = CPU logical address space
+    if A.get('entry'):                                              # one state paused at $5C07: X = scene number (NOTES.md)
+        g.rpc('tools/call', name='write_huc6280_register', arguments={'name': 'X', 'value': '%02X' % u})
     bp('5C07', False); bp(V, True); bp('5C19', True)
     t0 = time.time()
     while time.time() - t0 < 600:
@@ -56,7 +58,7 @@ for u in A['units']:
         marks.sort(); now = 1; shots = []
         for f, kind, label in marks:
             if f > now: frames(g, f - now); now = f
-            p = f'{OUT}/tmp_{len(shots):03d}.png'; shot(g, p); shots.append((f, kind, label, p))
+            p = f'{OUT}/tmp{A.get("tag", "")}_{len(shots):03d}.png'; shot(g, p); shots.append((f, kind, label, p))
         # rest of the clip
         W = 4; cw, ch = 256, 242 + 28
         sheet = Image.new('RGB', (cw * W, ch * ((len(shots) + W - 1) // W or 1)), 'white'); d = ImageDraw.Draw(sheet)

@@ -248,6 +248,7 @@ def split_cues(rows, L, vlen, width, maxl, dark=(), tail=0, audio=None):
         m = clips2.wrap(' '.join(x) + ' ' + ' '.join(y), width); return m if len(m) <= maxl else None
     out = mindur.lengthen(out, lim, clips2.GAP, lambda s, e: e <= lim and not any(s <= b and e >= a for a, b in dark),
                           join, tag='v1 clip', minf=mindur.CLIPMIN, lag=60, lead=50)   # (76: the line after the fade
+    clips2.read_time(out, lim, clips2.GAP, dark)
     for c in out: assert c[1] - c[0] >= 24, c                       #  pushes the next one ~1 s)
     return [tuple(c) for c in out]
 

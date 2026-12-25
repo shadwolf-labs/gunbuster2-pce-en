@@ -38,6 +38,13 @@ wb = Workbook(); wb.remove(wb.active)
 H = ['#', 'clip', 'start s', 'end s', 'Whisper', 'Japanese (corrected)', 'English', 'note', 'PS2 match (reference)']
 W = [5, 9, 7, 7, 40, 40, 50, 24, 40]
 sheet(wb, 'V1 voice (movies)', H, voice('work/v1_voice_rows.json', v1_voice_draft.D, 'mov'), W)
+import retime1                                                      # what is really shown (times fitted to the speech + script/v1_retime.py)
+sheet(wb, 'V1 subtitles as built', ['movie', 'start s', 'end s', 'English'],
+      [[m, round(a, 2), round(b, 2), t] for m, v in sorted(retime1.times().items()) for a, b, t in v], [7, 8, 8, 90])
+import retime2                                                      # the same for Vol. 2 (+ script/v2_retime.py)
+sheet(wb, 'V2 subtitles as built', ['voice / CD track', 'start s', 'end s', 'English'],
+      [[k, round(a, 2), round(b, 2), t] for k, v in [(f'voice {f}', x) for f, x in sorted(retime2.times().items())]
+       + [(f'track {t}', x) for t, x in sorted(retime2.cd_times().items())] for a, b, t in v], [16, 10, 10, 90])
 sheet(wb, 'V2 voice (streams)', H, voice('work/v2_voice_rows.json', v2_voice_draft.D, 'voice'), W)
 cd = []
 for f in sorted(glob.glob('work/v2_cdda/track*.asr.json')):

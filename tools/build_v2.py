@@ -130,7 +130,13 @@ def _dark_pass(vfile, out, rules, hard, lim):
             while k < len(out):
                 s, e, lines = out[k]; s0, e0 = s, e; k += 1
                 if s < a and a <= e <= b:                      # ends during the load: trim, or keep it on across
-                    e = a - 1 if a - 1 - s >= MINCUE else b + 15
+                    room = (k >= len(out) or out[k][0] > b + 1 + GAP) and not [1 for ha, hb in hard if ha <= b + 1 and hb >= a]
+                    e = a - 1 if a - 1 - s >= MINCUE and not (room and b + 1 - e < e - a) else b + (1 if room and a - 1 - s >= MINCUE else 15)
+                pe = res[-1][1] if res else 0
+                if a <= s <= b and a > 0 and s - a < b - s and a - 1 - pe >= 0 and (not res or a - 1 - GAP - res[-1][0] >= 45) \
+                        and not [1 for ha, hb in hard if ha <= a <= hb + 1]:
+                    s = a - 1                                  # nearer to the start of the load: shown just before it
+                    if res and res[-1][1] > s - GAP: res[-1][1] = s - GAP
                 if a <= s <= b:                                # said during the load: show it right after, together
                     n = 1                                      # with the next lines said there (box permitting)
                     while k < len(out) and a <= out[k][0] <= b and len(lines) + len(out[k][2]) <= MAXLINES:
@@ -177,7 +183,7 @@ def _dark_pass(vfile, out, rules, hard, lim):
 # Voices whose scene loads the picture before them with its own fixed sector count (battle scenes; found
 # 2026-12-20: the appended cue sector is never read - checked in the game for 428 and 451), so their block must go
 # into the free tail of the picture's first sector (header mode).
-HDR_ONLY = {428, 451, 556, 654, 694, 862}
+HDR_ONLY = {495, 428, 451, 556, 654, 694, 862}
 
 def cues_for_voice(vfile, rows, D, vlen_frames, dark=(), loads=()):
     """[(start, end, [lines])] in frames from voice start; long lines split into several cues by length."""
@@ -198,6 +204,9 @@ def cues_for_voice(vfile, rows, D, vlen_frames, dark=(), loads=()):
     for k in range(len(out) - 1):                                   # no overlap: cut the earlier cue
         if out[k][1] > out[k + 1][0] - GAP: out[k][1] = out[k + 1][0] - GAP
     lim = vlen_frames - GUARD
+    for k, c in enumerate(out):                                     # last words of a voice: shown a little early, for 1 s
+        if lim - 30 <= c[0] < lim + GUARD and (k == 0 or out[k - 1][0] < lim - 120): c[0] = lim - 60; c[1] = lim
+    for x, y in zip(out, out[1:]): x[1] = min(x[1], y[0] - GAP)
     out = [c for c in out if c[0] < lim - 30]
     for k, c in enumerate(out):                                     # short cue: stretch to 45 frames if room
         nxt = out[k + 1][0] - GAP if k + 1 < len(out) else lim
@@ -211,6 +220,19 @@ def cues_for_voice(vfile, rows, D, vlen_frames, dark=(), loads=()):
         k += 1
     for c in out: assert c[1] - c[0] >= 12, (vfile, c)
     return apply_dark(vfile, out, dark, lim, loads)
+
+HOLD = 90      # 1.5 s
+def linger(vfile, cues, lim, dark=(), loads=()):
+    """User's rule (2026-12-24): a subtitle starts and stops with the voice. Only a line whose voice is so short that it would
+    just flash by is held to HOLD frames - never into the next line, a dark / fade, a disc read (Vol. 1) or the voice file's end."""
+    rules = dark_rules(vfile, dark)
+    for k, c in enumerate(cues):
+        if c[1] >= 0xFF00: continue                                # hidden by the movie's end
+        top = min(lim, cues[k + 1][0] - GAP if k + 1 < len(cues) else lim)
+        for e in range(min(top, c[0] + HOLD), c[1], -1):
+            if [1 for a, b in loads if a <= e <= b]: continue
+            if not [1 for a, b, kd in rules if (a <= e <= b if kd == 'flash' else c[0] <= b + MARGIN and e >= a - MARGIN)]: c[1] = e; break
+    return cues
 
 def block(key, cues):
     head = bytearray(b'GBS1' + bytes(key) + bytes([len(cues), 0])); texts = bytearray()
@@ -298,6 +320,9 @@ def main(name='vol2_subA'):
     import bkwarn                                                  # backup-full / wrong-card screens (tools/bkwarn.py)
     for o, b in bkwarn.build(orig, 2):
         assert data[o:o + len(b)] == orig[o:o + len(b)]; data[o:o + len(b)] = b
+    import savemenu                                                # save menu (tools/savemenu.py)
+    for o, b in savemenu.build(orig, 2):
+        assert data[o:o + len(b)] == orig[o:o + len(b)]; data[o:o + len(b)] = b
     import v2title                                                 # title logo captions (tools/v2title.py)
     for o, b in v2title.build(orig):
         assert data[o:o + len(b)] == orig[o:o + len(b)]; data[o:o + len(b)] = b
@@ -317,15 +342,16 @@ def main(name='vol2_subA'):
     fp = os.path.join(ROOT, 'work', 'v2_fades.json')
     if os.path.exists(fp): fades = {int(k): v for k, v in json.load(open(fp)).items()}
     report = {}; allcues = {}; nofade = []; header = []
+    import retime2; T = retime2.times()                          # line times fitted to the speech (2026-12-24)
     for k, (n, c) in enumerate(ents):
         if not v2voice.is_voice(orig, (n + 3) * 32): continue
-        vr = [(i, x) for i, x in enumerate(rows) if x['file'] == n]
-        if not vr: continue
+        if n not in T: continue
         vlen = round(c * 4096 / 16000 * FPS)
         fm = fades.get(n)
         if fm and fm['frames'] < 0.9 * vlen: fm = None                   # recording incomplete: not a valid map
         if fm: vlen = min(vlen, fm['frames'])                          # measured length when known
-        cues = cues_for_voice(n, vr, V.D, vlen, fm['dark'] if fm else ())
+        cues = cues_for_voice(n, [(0, None)], {0: ('', '', '', T[n])}, vlen, fm['dark'] if fm else ())
+        cues = linger(n, cues, vlen - GUARD, fm['dark'] if fm else ())
         if not cues: continue
         if not fm: nofade.append(n)
         pn, pc = ents[k - 1]; assert not v2voice.is_voice(orig, (pn + 3) * 32)

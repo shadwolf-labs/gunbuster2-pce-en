@@ -7,32 +7,22 @@ Writes into <outdir>:
                                     Delta Patcher / xdelta UI to the Redump track file of the same name)
   "<title> (single file).xdelta"  for a single .bin holding all tracks (e.g. made from the Redump set with binmerge)
   checksums_volN.txt              CRC32 / MD5 / SHA-1 / size of every original and patched file
-Every patch is applied back in memory and compared before it is written.
---dp <scratch dir>: make the patches with the real Delta Patcher instead (tools/dp_create.ps1, default settings, as
-the user's other projects do; description = DESC). Those are checked by applying them with Delta Patcher
-(tools/dp_check.py), not in memory."""
+Patches are made and checked by tools/smallpatch.py; afterwards also apply them with Delta Patcher (tools/dp_check.py)."""
 import sys, os, json, zlib, hashlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import vcdiff
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-DP = sys.argv[sys.argv.index('--dp') + 1] if '--dp' in sys.argv else None
-if DP: sys.argv[sys.argv.index('--dp'):sys.argv.index('--dp') + 2] = []
 DESC = {1: 'Top o Nerae! GunBuster Vol. 1 - English translation by shadwolf-labs',
         2: 'Top o Nerae! GunBuster Vol. 2 - English translation by shadwolf-labs'}
 
 def patch(vol, a, b):
-    if not DP:
-        p = vcdiff.make(a, b); assert vcdiff.apply(a, p) == b; return p
-    import subprocess
-    os.makedirs(DP, exist_ok=True); fa, fb, fp = (os.path.abspath(os.path.join(DP, x)) for x in ('a.bin', 'b.bin', 'p.xdelta'))
-    open(fa, 'wb').write(a); open(fb, 'wb').write(b)
-    if os.path.exists(fp): os.remove(fp)
-    r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-                        os.path.join(ROOT, 'tools', 'dp_create.ps1'), fa, fb, fp, DESC[vol]], capture_output=True, text=True)
-    assert os.path.exists(fp) and os.path.getsize(fp) > 0, r.stdout + r.stderr
-    print('  Delta Patcher:', r.stdout.strip().splitlines()[-1] if r.stdout.strip() else '?')
-    p = open(fp, 'rb').read()
-    for f in (fa, fb, fp): os.remove(f)
+    """Patches come from tools/smallpatch.py only (keeps the game's own data out); its report must say YES and hold no WARNING."""
+    import subprocess, tempfile
+    with tempfile.TemporaryDirectory() as d:
+        fa, fb, fp = (os.path.join(d, x) for x in ('original.bin', 'translated.bin', 'p.xdelta'))
+        open(fa, 'wb').write(a); open(fb, 'wb').write(b)
+        r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(ROOT, 'tools', 'smallpatch.py'), 'make', fa, fb, fp], capture_output=True, text=True, encoding='utf-8')
+        print(r.stdout + r.stderr); assert r.returncode == 0 and 'YES' in r.stdout and 'WARNING' not in r.stdout, 'smallpatch refused'
+        p = open(fp, 'rb').read()
     return p
 
 def ck(b): return dict(size=len(b), crc32='%08x' % zlib.crc32(b), md5=hashlib.md5(b).hexdigest(), sha1=hashlib.sha1(b).hexdigest())
@@ -54,7 +44,7 @@ def main(vol, new, out):
         lines += [f'{name}.bin', '  original: size %(size)d crc32 %(crc32)s md5 %(md5)s sha1 %(sha1)s' % c0,
                   '  patched:  size %(size)d crc32 %(crc32)s md5 %(md5)s sha1 %(sha1)s' % c1,
                   f'  patch {name}.xdelta ({len(p)} bytes)', '']
-        print(name, 'patch', len(p), 'bytes, round trip ok' if not DP else 'made by Delta Patcher')
+        print(name, 'patch', len(p), 'bytes, round trip ok')
     name = f"{R['title']} (single file)"
     p = patch(vol, o, n)
     open(os.path.join(out, name + '.xdelta'), 'wb').write(p)
@@ -63,7 +53,7 @@ def main(vol, new, out):
               '  original: size %(size)d crc32 %(crc32)s md5 %(md5)s sha1 %(sha1)s' % c0,
               '  patched:  size %(size)d crc32 %(crc32)s md5 %(md5)s sha1 %(sha1)s' % c1,
               f'  patch {name}.xdelta ({len(p)} bytes)', '']
-    print(name, 'patch', len(p), 'bytes, round trip ok' if not DP else 'made by Delta Patcher')
+    print(name, 'patch', len(p), 'bytes, round trip ok')
     open(os.path.join(out, f'checksums_vol{vol}.txt'), 'w', encoding='utf-8').write('\n'.join(lines))
     return made
 

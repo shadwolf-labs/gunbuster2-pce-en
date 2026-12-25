@@ -531,3 +531,63 @@ Undo: restore work/v2_voice_rows.before733.json and drop draft entries 531-569.
   English). Now under "Contents" on the Vol. 1 card (both copies: extras + opening), red like "Aim for the"; the
   logo screen is the original again (data checked identical). Reverse: drop the p.text line in xpics1.do_card and
   restore the v1_logo_credit line in menu2.build_v1.
+
+## 2026-12-24 - save / resume / retry menus in English, Vol. 1 movie subtitles re-timed
+- Wording: Save and continue / Continue unsaved / Save and quit / Quit unsaved (the picture has room for 19 letters);
+  Start from your save / Start from the beginning / Quit; Try again / Quit. The spare copy at 8608 says "continue" twice in
+  Japanese (its 4th line); given "Quit unsaved" like the real one. Reverse: drop the savemenu.build blocks in build_v1/build_v2.
+- Vol. 1 line times come from the speech (tools/retime1.py + script/v1_retime.py), not the raw Whisper rows. Reverse: movie_cues
+  back to the V.D rows.
+- A movie's first line that starts early in the first disc read is shown from the start of the movie (before the read) instead of
+  ~2 s late: now 97 movies, before 19; same tested method as 2026-12-18. Reverse: the `0.55` rule in build_v1.early.
+- A line starting inside a later disc read goes to the nearer side of it; one ending there may end just after it (build_v2._dark_pass, loads
+  only exist for Vol. 1). Joined lines are split again where both get 1 s (build_v1.unjoin).
+- Corrections after re-hearing: e.g. 135 "Hey! Let's just turn it off!" / "You can't do that!" (was "Eheh! A kiss!"), 92 "Is this what killed
+  Papa...?", 95 "Ohta, what do you make of that object?". Movie 7 line "Turn them off!" is a guess (unclear speech).
+
+## 2026-12-24 (night) - Vol. 2 story and radio-drama subtitles re-timed (user's go)
+- Line times come from the speech: tools/retime2.py (three speech models + speech detector) + script/v2_retime.py (hand-checked lines, new lines);
+  long speeches get one box per sentence / pause. Reverse: build_v2.main back to the V.D rows, clips2.cd_cues back to the segment times.
+- Wording changed where four models agree on something else: "Tardion" (ship; voice 417 was "Exelion, thawing complete", 442 "One of our ships");
+  "Buster Kite" (drama 29); "Launch gear" (35, was "Transmitter"); "perm" (34, was "freckle face"); "no sense of democracy" (793, her slip for
+  "delicacy"); "Don't mock me!" (534); "Plasma Bianchi" (903). Reverse: the entry in script/v2_retime.py.
+- Spelling "Tardion" (from the physics word, like Luxion) and the robot name "Great Minshon" (drama 30, グレートミンション as heard) are guesses.
+- 417: "Fighters and Top Squadron, launch in 280 seconds!" is one sentence; before it was split in two with a wrong first half.
+- Quick lines stay on up to 1.5 s after the voice if nothing follows (build_v2.linger; dramas in clips2.cd_cues): never into a black, load or next line.
+- Very short drama lines are no longer joined to the next line across a pause (clips2.cues_for, < 1 s apart only).
+- The last words of a scene that were cut off by the end-of-voice guard now start a little early instead of being left out (build_v2.cues_for_voice).
+- Voice 726 ("Got it!" / "Waaah!") still has no subtitles (no room on the disc there; decision of 2026-12-18).
+
+## 2026-12-24 (user) - names: ship "Tardyon", Jung's robot "Sizzler Black"
+- Voices 417, 442 and radio drama 30 (track 30, 95.9 s; was "Great Minshon!", as the speech models hear it: グレートミンション). In script/v2_retime.py.
+  The other three guesses (660 "Linda!", 331 "since I was a deckhand", 548 "Not me... Noriko.") stay: user unsure.
+
+## 2026-12-24 (user: look things up online) - unsure lines checked against references
+- "Tardyon" CONFIRMED: ja.wikipedia (トップをねらえ!): heavy cruiser たーじおん, sunk at Leaf 64, named after the tardyon particle; Gunbuster fandom wiki has a page "Tarzion/Tardyon".
+- 660 "Linda!" CONFIRMED: PS2 script SCR0039#405 has the same shout. 548 "Not me... Noriko!" CONFIRMED: PS2 script SCR0039#338.
+- 331 "deckhand" -> "sailor": Smith was a sailor (水兵) before he became a pilot (ja.wikipedia; PS2 SCR0011#360).
+- Drama 30 robot: no reference found. Jung does fly the Sizzler Black, but the audio is グレートミンション / グレートミッション (three models scored; Sizzler Black
+  and グレートミーシャ, after her RX-7 "Misha", score far lower). User's "Sizzler Black!" kept until they decide.
+
+## 2026-12-24 (user) - RULE: a subtitle starts AND stops with the voice, both volumes
+- User, playing vol1_subQ: "December 20th, 2015." too late, "My father died." too brief; then: no arbitrary time on screen, start and stop with the voice;
+  only a line whose voice is very short must not flash by - it stays a little unless another voice comes in.
+- Built as: end = end of the voice; a line under 1.5 s is held to 1.5 s, never into the next line / a black / a disc read (build_v2.linger, clips2.read_time).
+  This REPLACES the "17 letters a second, up to 1.5 s extra" rule of earlier today. 1.5 s is my number: build_v2.HOLD and the 90 in read_time.
+- Vol. 1: boxes kept too long are cleared at the first frame the engine can (build_v1.stop); it can't during a disc read.
+- A movie's own first <= 9 black frames no longer block the first line at frame 0 (movies 0 and 93; same drawing step as the ~100 other movies: before the
+  movie, no disc read running; nothing is drawn or cleared in the black). Reverse: the `a == 0 and b <= 8` part in build_v1.early.
+- Vol. 1 speeches split at the pauses: movies 13, 93, 104. Check tool for ends: tools/checkend.py.
+- Known: when a movie's first line has 2+ rows, the text can flicker for one frame in the still black picture window (older behaviour; from drawing it in one go).
+- (user, 2026-12-24) Drama 30's robot is "Great Misha!" (Jung's early RX-7 is nicknamed Misha; Sizzler Black comes later in the series). Replaces "Sizzler Black!".
+- (user, 2026-12-24: "Amano certainly has talent" too late) Vol. 1: a line said during a disc read may push the line before it down to 0.75 s (was 1 s) to be shown just
+  before the read (build_v2._dark_pass, 45); and build_v1.pull moves every late box to the drawable frame nearest its voice (movies 45, 56, 60, 84, 100 were held
+  back ~1 s although the read was over). Reverse: 45 -> 60, drop the pull() call.
+- (user, 2026-12-24: "hai" at the start of movie 103 had no subtitle) Vol. 1: all sounds under no line searched (tools/unsubbed1.py) and heard with 4 models (tools/rehear_dc.py).
+  Added to script/v1_retime.py: 103 "Yes!", 20 "That's it!", 21 "Triangle Punch!" (name as in the PS2 script), 48 "Ummm...", 129 "Oh no!", and movies 74 "Noooo!" (= menu choice),
+  80 "Inazuma Hurricane!", 101 "Papa!" that had no subtitle at all; changed: 23 "Inazuma Kiiick!", 38 "Kimiko, what do I do?...". GUESSES: "Hurricane" (menu "Spin attack", then "my head's
+  spinning"), "Oh no!". Screams, laughs, gasps without words (26, 47, 51, 69, 72, 121, start of 15) left out. Reverse: delete the entry, rebuild.
+- 2026-12-24 Vol. 2 story searched the same way (tools/unsubbed2.py). Added: 694 "Noriko!" + "Noriko's in that?!", 495 "Coach...", 411 "No way..." (iya..., after "An indirect kiss"); times
+  corrected: 460 "Smith... / Smiiith!" (now to the end of the shout), 556 "Where...?" (was 4 s early, over silence), 587 "All right, just a little longer." and 708 "It won't last two
+  minutes!" (were 1 s late). Reverse: script/v2_retime.py, rebuild. Extras/dramas not searched.
+  Voice 495 added to build_v2.HDR_ONLY (its scene never reads the appended subtitle sector, like the battle scenes).

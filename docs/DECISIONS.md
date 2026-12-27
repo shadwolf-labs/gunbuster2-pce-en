@@ -591,3 +591,12 @@ Undo: restore work/v2_voice_rows.before733.json and drop draft entries 531-569.
   corrected: 460 "Smith... / Smiiith!" (now to the end of the shout), 556 "Where...?" (was 4 s early, over silence), 587 "All right, just a little longer." and 708 "It won't last two
   minutes!" (were 1 s late). Reverse: script/v2_retime.py, rebuild. Extras/dramas not searched.
   Voice 495 added to build_v2.HDR_ONLY (its scene never reads the appended subtitle sector, like the battle scenes).
+
+## 2026-12-26 (player report) - Vol. 2 froze at the save point (v1.0 and v1.1)
+- Cause: NOTES.md "Save menus overwrite bank $85". Fix (tools/subs2.py FRAME, tools/build_v2.py): while the helper code is wiped the save menu's
+  frame wait goes straight to the System Card; when the story comes back ($602E) the helper code is read again from data sector 78 (empty on the
+  original). Room made by turning two unrolled compares in FIND into loops. Reverse: restore those parts from the v1.1 repository.
+- Extras subtitles: menu greeting, Characters, profiles and Mecha intro now set their own text colour (setcol); before, it was whatever the
+  palette held at power-on, possibly unreadable. Reverse: remove setcol on those lines of clips2.SCREENS.
+- Same fix for the "Backup RAM is full" screen (found while testing; v1.1 lost all extras subtitles after it): hook at $7C65 (subs2 BOOT_BACK).
+  Reverse: take BOOT_BACK / GBOOT out of subs2.py and build_v2.py. Candidate disc: work/test/vol2_subZ6.

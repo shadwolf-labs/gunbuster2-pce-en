@@ -27,7 +27,7 @@ else:
     except Exception as e: print(e)
     C = json.load(open(f'work/test/{NAME}_clipcues.json')); off = 0x17 * 0x2000; hd = len(clips2.MAGIC) + 27
     for t in TR:
-        r = text(g.call('load_state_file', file_path=P + '/work/test/v2_radio.state')); assert 'error' not in r, r
+        r = text(g.call('load_state_file', file_path=(os.environ.get('RADIOSTATE') or P + '/work/test/v2_radio.state'))); assert 'error' not in r, r
         f = open(f'work/test/{NAME}.bin', 'rb'); ms = b''                       # the state holds the master / index of its own build
         for k in range(2): f.seek((47 * 75 + 65 + clips2.MSEC + k) * 2352 + 16); ms += f.read(2048)
         cues = C[str(110 + clips2.CDID0 + int(str(t), 16))][1]
@@ -35,7 +35,7 @@ else:
         if area is None: print('master not found', text(g.call('list_memory_areas'))[:1500]); break
         for i in range(0, 4096, 256): g.call('write_memory', area=area, offset='%X' % (off + i), bytes=' '.join('%02X' % b for b in ms[i:i + 256]))
         def clk(): m = mem(g, area, off + hd, 8); return m[6] | m[7] << 8, m[4], m[0]
-        for _ in range(t - 24): press(g, 'down', 16, 50)                        # the first 3 presses are ignored (spoken greeting; measured 2026-12-24)
+        for _ in range(t - int(os.environ.get('RADIOSKIP', 24))): press(g, 'down', 16, 50)                        # the first 3 presses are ignored (spoken greeting; measured 2026-12-24)
         press(g, 'I', 16, 60); w = 0
         while not clk()[2] and w < 60: frames(g, 5); w += 1
         nl = mem(g, area, off + hd + 8, 1)[0]

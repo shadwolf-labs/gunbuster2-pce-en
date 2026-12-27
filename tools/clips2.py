@@ -672,17 +672,17 @@ FPS, GUARD, GAP = 59.83, 12, 3          # (FPS was 59.68; measured 59.84 - CLK v
 # setcol: the screen never sets palette `pal` itself (it holds leftovers - seen yellow), so the master sets the
 # text colour entry to white when it shows the box
 SCREENS = {
-    'menu':    dict(box=(7, 23, 18, 6), pal=14, fill=0, text=15, bsh=5, bh=64, scroll=(0, 0)),
-    'chars':   dict(box=(7, 25, 24, 4), pal=14, fill=0, text=15, bsh=5, bh=64, scroll=(0, 0)),
-    'prof':    dict(box=(1, 21, 15, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0)),     # Noriko
+    'menu':    dict(box=(7, 23, 18, 6), pal=14, fill=0, text=15, bsh=5, bh=64, scroll=(0, 0), setcol=True),
+    'chars':   dict(box=(7, 25, 24, 4), pal=14, fill=0, text=15, bsh=5, bh=64, scroll=(0, 0), setcol=True),
+    'prof':    dict(box=(1, 21, 15, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0), setcol=True),     # Noriko
     # profiles: the portrait is sprites and covers the background, so each box sits in that character's own clear
     # tiles (measured from screenshots, captures/v2x/profs_all7.png, grid/down.png)
-    'profK':   dict(box=(1, 21, 11, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0)),     # Kazumi
-    'profJ':   dict(box=(21, 21, 10, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0)),    # Jung
-    'profO':   dict(box=(1, 21, 13, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0)),     # Coach Ohta
-    'profT':   dict(box=(20, 21, 11, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0)),    # Tashiro
-    'profS':   dict(box=(17, 21, 14, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0)),    # Smith
-    'mecha':   dict(box=(7, 25, 24, 4), pal=14, fill=0, text=15, bsh=5, bh=64, scroll=(0, 0)),
+    'profK':   dict(box=(1, 21, 11, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0), setcol=True),     # Kazumi
+    'profJ':   dict(box=(21, 21, 10, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0), setcol=True),    # Jung
+    'profO':   dict(box=(1, 21, 13, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0), setcol=True),     # Coach Ohta
+    'profT':   dict(box=(20, 21, 11, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0), setcol=True),    # Tashiro
+    'profS':   dict(box=(17, 21, 14, 6), pal=14, fill=0, text=14, bsh=5, bh=64, scroll=(0, 0), setcol=True),    # Smith
+    'mecha':   dict(box=(7, 25, 24, 4), pal=14, fill=0, text=15, bsh=5, bh=64, scroll=(0, 0), setcol=True),
     'mecha1':  dict(box=(3, 1, 26, 4), pal=0, fill=5, text=15, bsh=5, bh=64, scroll=(0, 0)),
     'sound':   dict(box=(9, 25, 22, 4), pal=14, fill=0, text=15, bsh=5, bh=32, scroll=(0, 0), setcol=True),
     'outtake': dict(box=(5, 15, 22, 4), pal=14, fill=0, text=15, bsh=5, bh=32, scroll=(0, 0), setcol=True),

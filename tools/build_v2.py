@@ -299,6 +299,8 @@ def main(name='vol2_subA'):
     data[BOOT_SECTOR * 2048:(BOOT_SECTOR + 2) * 2048] = boot_sector(r['blob'], cblob, cglue)
     assert not any(orig[CAST_SECTOR * 2048:(CAST_SECTOR + 1) * 2048]) and len(cblob) <= 2048
     data[CAST_SECTOR * 2048:CAST_SECTOR * 2048 + len(cblob)] = cblob
+    gs = subs2.GSEC * 2048; assert clips2.GLUE + len(cglue) <= subs2.BASE and not any(orig[gs:gs + 2048]) and not any(data[gs:gs + 2048])
+    data[gs:gs + len(cglue)] = cglue                                  # read again after the save menu (subs2 GBACK)
     assert data[2048:2056] == bytes([0, 0, 96, 16, 0, 0x40, 0, 0x40])
     data[2048:2056] = bytes([0, 0, BOOT_SECTOR, 18]) + BOOT_ADDR.to_bytes(2, 'little') * 2
     res = 96 * 2048 - 0x4000; a, code = r['stub']; L = r['stub_labels']
@@ -308,6 +310,10 @@ def main(name='vol2_subA'):
     data[res + 0x7C1F:res + 0x7C22] = bytes([0x20]) + L['F'].to_bytes(2, 'little')
     assert data[res + 0x7C24:res + 0x7C27] == bytes([0x20, 0x7B, 0xE0])
     data[res + 0x7C24:res + 0x7C27] = bytes([0x20]) + L['F'].to_bytes(2, 'little')
+    b = subs2.SAVE_BACK; assert data[res + b:res + b + 3] == bytes([0x20]) + subs2.SAVE_BACK_ORIG.to_bytes(2, 'little')
+    data[res + b:res + b + 3] = bytes([0x20]) + L['F'].to_bytes(2, 'little')
+    b = subs2.BOOT_BACK; assert data[res + b:res + b + 3] == bytes([0x9C, 0xB0, 0x39])            # STZ $39B0
+    data[res + b:res + b + 3] = bytes([0x20]) + L['F'].to_bytes(2, 'little')
     p = 128 * 2048 + (0x9FAD - 0x8000); assert data[p:p + 3] == bytes([0x20, 0x3F, 0xE0])
     data[p:p + 3] = bytes([0x20]) + L['V'].to_bytes(2, 'little')
     # screen text

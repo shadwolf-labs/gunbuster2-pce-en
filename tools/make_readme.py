@@ -26,7 +26,10 @@ HISTORY = {
     '                  Added short lines that had no subtitle (three scenes had none at all), and corrected',
     '                  some lines.',
     '1.0 (2026-12-22)  First release.'],
-2: ['1.1 (2026-12-24)  Subtitles re-timed throughout: they now start and stop with the voice.',
+2: ['1.2 (2026-12-27)  Fixed: the game froze at the save menu.',
+    '                  Fixed: no subtitles in the extras after the "Backup RAM is full" screen, and subtitles on the',
+    '                  Contents menu, Characters and Mecha screens that could have the wrong colour.',
+    '1.1 (2026-12-24)  Subtitles re-timed throughout: they now start and stop with the voice.',
     '                  Added short lines that had no subtitle, and corrected some lines and names.',
     '1.0 (2026-12-22)  First release.'],
 }

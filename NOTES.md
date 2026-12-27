@@ -388,3 +388,18 @@ F091 story monologues + choices (~2,100 bytes), F094 (same text as Vol. 1 C13 - 
   else is sprites, the window a hole (x 24-231, y 79-127). Map line = screen y + BYR - 8, map x = screen x + BXR.
   Bank $82 $872B/$872C = list scroll position (= BYR + 1 after a scroll, = BYR at first); bank $83 $BDB0 = $3D8 (BXR).
 - Data track copies: Vol. 1 track 5 / Vol. 2 track 42 = track 2 sector for sector; the builders patch both.
+
+## Save menus overwrite bank $85 $1100-$1503 (2026-12-26)
+- Both games keep a memory pool in CD RAM bank $85 from $C000 (bitmap $C000-$C03F, allocator Vol. 2 $4761 / $4854, 16-byte units). Story screen
+  (system screen 3): up to $10F2. Save menu (screen 6) and "The End" (screen 5, a dead stop: $6056 BRA self): up to $1503. Measured by filling
+  the free part with a marker on the original disc.
+- "No writes in 20 min of auto-play" (2026-12-18) covered $1600+ only, and that auto-play never opened a save menu.
+- Vol. 2: this area holds the cast code ($D000) and the clip glue ($D1D0-$D562). The save menu's button loop ($7D62 -> $7E10 -> $7E2E, hooked to
+  stub F) then ran wiped code: endless loop = the freeze in v1.0 and v1.1.
+- Vol. 1: the save menu wipes only the opening cast code ($D100...), used before the first menu; its extras glue is in bank $83.
+- Vol. 2 save command = script syscall $1B ($5FE1); used once, in F091 at $8E5A. Choices: $600A save+continue, $6017 continue, $6037 save+quit,
+  $6044 quit; continuing resumes at $602E once screen 3 is back.
+- Test it: stop at $5C07 (a scene starts), set PC = $5FF0 (Vol. 1: stop at $5950, PC = $61A0).
+- Palette RAM is random at power-on: a colour the screen does not set itself must be set by us (clips2 setcol).
+- Vol. 2's boot screen "Backup RAM is full" wipes the same area. It runs before $7C65 (title / main menu loader), so $7C65 (STZ $39B0) goes to
+  stub F as well and the glue is read again there. Checked: the glue is back at the title, greeting and Characters intro subtitled.

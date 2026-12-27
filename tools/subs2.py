@@ -35,6 +35,9 @@ MAGIC = b'GBS1'
 FRAME_ORIG = 0x7D49
 MAIN_HOOK, SCENE_WAIT = 0x7C1F, 0x7C24   # JSR $7D49 / JSR $E07B, both pointed at F
 EXTRA_WAIT = 0x7E2E               # extras' frame wait JSR $E07B, pointed at F too (-> clips2 CLIPF)
+SAVE_BACK, SAVE_BACK_ORIG = 0x602E, 0x7F5E   # after 'save / continue': JSR $7F5E, pointed at F
+BOOT_BACK = 0x7C65                 # before the title / main menu programs are loaded: STZ $39B0 -> JSR F
+GSEC, GBASE = 78, clips2.GLUE     # disc copy of the clip glue (build_v2 writes it); empty sector on the original
 CLIP_PLAY, CLIP_CPLAY = 0x52FD, 0x531D   # clip loader's tail jumps JMP $E03C / JMP $E03F, pointed at V (-> CLIPV)
 VCOUNT = 0x2241                   # System Card vsync counter (+1 every frame in its IRQ handler)
 AD_REQ, AD_LBA = 0x22A4, 0x22A3   # System Card 3.0: refill pending flag, next stream sector (low byte; $22A2 = mid)
@@ -62,7 +65,8 @@ def blob():
     a.items.append(('D', b'')); [a.items.append(('W', n)) for n in ('GLYPH', 'VOICE', 'FRAME')]
     # ---------------------------------------------------------------- variables
     a.label('T'); a.db(b'\0' * 6)                              # glyph work
-    for v, n in (('ACT', 1), ('KEY', 2), ('BANK', 1), ('LASTV', 1), ('SVB', 1), ('SAV', 2), ('CLK', 2), ('NLEFT', 1), ('CUE', 2), ('SHOW', 1),
+    a.label('MK'); a.db(MAGIC)                                 # MK = what a cue block must start with: magic + KEY
+    for v, n in (('KEY', 2), ('ACT', 1), ('BANK', 1), ('LASTV', 1), ('SVB', 1), ('SAV', 2), ('CLK', 2), ('NLEFT', 1), ('CUE', 2), ('SHOW', 1),
                  ('TRG', 1), ('S0', 2), ('TGT', 2), ('HALF', 2), ('LINEBUF', 29), ('TP', 2), ('XOFF', 1),
                  ('ROW', 1), ('GY', 1), ('TMP', 2), ('LEN', 1), ('VA', 2), ('NL', 1), ('M5', 1), ('BLK', 2), ('SP', 2),
                  ('PX', 1), ('CI', 1), ('GH', 1), ('GL', 1)):
@@ -131,11 +135,9 @@ def blob():
     a.label('FIND')
     a.tma('imm', 0x20); a.sta('abs', 'M5')
     a.lda('imm', 0x84); a.tam('imm', 0x20)                     # header mode first: bank $84 at HDR_CPU
-    for i in range(6):
-        a.lda('abs', 47543 + i)
-        if i < 4: a.cmp('imm', MAGIC[i])
-        else: a.cmp('abs', 'KEY' if i == 4 else 'KEY+1')
-        a.bne('rel', 'FSR')
+    H5 = HDR_CPU + 0x2000; assert H5 == 47543                  # (bank $84 seen through MPR5)
+    a.ldx('imm', 5)
+    a.label('FH'); a.lda('abx', H5); a.cmp('abx', 'MK'); a.bne('rel', 'FSR'); a.dex(); a.bpl('rel', 'FH')
     a.lda('imm', 0x84); a.sta('abs', 'BANK'); a.lda('imm', 47543 & 0xFF); a.sta('abs', 'BLK')
     a.lda('imm', 47543 >> 8); a.sta('abs', 'BLK+1')
     a.lda('imm', HDR_SAVE_BANK); a.sta('abs', 'SVB'); a.stz('abs', 'SAV'); a.lda('imm', HDR_SAVE >> 8); a.sta('abs', 'SAV+1')
@@ -145,12 +147,8 @@ def blob():
     a.label('FB'); a.lda('abs', 'BANK'); a.tam('imm', 0x20)
     a.ldx('imm', 0xA0)
     a.label('FO')
-    for i in range(6): a.stx('abs', f'FC{i}+2')
-    for i in range(6):
-        a.label(f'FC{i}'); a.lda('abs', 0xA000 + i)
-        if i < 4: a.cmp('imm', MAGIC[i])
-        else: a.cmp('abs', 'KEY' if i == 4 else 'KEY+1')
-        a.bne('rel', 'FN')
+    a.stx('abs', 'FC+2'); a.ldy('imm', 5)
+    a.label('FC'); a.lda('aby', 0xA000); a.cmp('aby', 'MK'); a.bne('rel', 'FN'); a.dey(); a.bpl('rel', 'FC')
     a.stz('abs', 'BLK'); a.stx('abs', 'BLK+1')
     a.lda('abs', 'BANK'); a.sta('abs', 'SVB'); a.stz('abs', 'SAV'); a.txa(); a.clc(); a.adc('imm', BATSAVE >> 8); a.sta('abs', 'SAV+1')
     a.lda('abs', 'M5'); a.tam('imm', 0x20); a.sec(); a.rts()
@@ -163,8 +161,20 @@ def blob():
     a.label('FRAME')                                           # two callers: main loop $7C1F (JSR $7D49) and the
     a.tsx(); a.lda('abx', 0x2104)                              # scene player's vsync wait $7C24 (JSR $E07B):
     a.cmp('imm', (SCENE_WAIT + 2) & 0xFF); a.beq('rel', 'FW')  # caller's return address (pushed as addr+2) decides
-    a.cmp('imm', (MAIN_HOOK + 2) & 0xFF); a.beq('rel', 'FR0'); a.jmp('abs', CLIPF)    # any other caller (extras'
+    a.cmp('imm', (MAIN_HOOK + 2) & 0xFF); a.beq('rel', 'FR0')     # any other caller (extras'
                                                                # frame waits): clips2 glue tells them apart
+    # The save menu's screen data overwrites the cast code + glue (bank $85 $1100-$1503: the game's own memory pool
+    # grows up to there on that screen only). While it is up the glue must not be called (v1.0 / v1.1 froze there);
+    # when the story comes back ($602E JSR $7F5E, pointed at F) the glue is read again from GSEC. Not the cast code: the
+    # opening is over, and the game's pool uses up to $10F2 on the story screen.
+    a.lda('abx', 0x2105); a.cmp('imm', SAVE_BACK >> 8); a.beq('rel', 'GBACK')
+    a.cmp('imm', BOOT_BACK >> 8); a.beq('rel', 'GBOOT')         # the boot's "Backup RAM is full" screen wipes it too
+    a.lda('abs', clips2.GLUE); a.cmp('imm', 0x4C); a.bne('rel', 'GGONE'); a.jmp('abs', CLIPF)
+    a.label('GGONE'); a.jmp('abs', 0xE07B)
+    a.label('GBOOT'); a.stz('abs', 0x39B0); a.bra('rel', 'GB1')   # (the instruction replaced at BOOT_BACK)
+    a.label('GBACK'); a.jsr('abs', SAVE_BACK_ORIG)
+    a.label('GB1'); a.tii('GBT', 0x20F8, 8); a.jsr('abs', 0xE009); a.cmp('imm', 0); a.bne('rel', 'GB1'); a.rts()
+    a.label('GBT'); n = BASE - GBASE; a.db(bytes([n & 0xFF, n >> 8, GBASE & 0xFF, GBASE >> 8, 0, 0, GSEC, 0]))   # $F8-$FF of CD_READ
     a.label('FR0')
     a.jsr('abs', FRAME_ORIG); a.bra('rel', 'FW1')
     a.label('FW'); a.jsr('abs', 0xE07B)

@@ -25,6 +25,7 @@ import clips2
 JMAGIC = b'GBJ1'
 JFILES = range(175, 187)               # Battle of Janken clips
 FPS = clips2.FPS
+LASTFRAME = {186: 625}                 # the picture changes at frame 637, before the Coach's voice file ends (measured 2026-12-28)
 COLS = 30                              # letters per line (columns 1-30 of 32)
 
 def glyph_set(texts):
@@ -53,7 +54,7 @@ def cues_for(rows, D, secs=None):
         def join(x, y):
             m = wrap(' '.join(x) + ' ' + ' '.join(y)); return m if len(m) <= 2 else None
         for f, cs in out.items():
-            lim = round(secs[f] * FPS) - clips2.GUARD
+            lim = min(round(secs[f] * FPS) - clips2.GUARD, LASTFRAME.get(f, 9999))
             L = mindur.lengthen([[a, min(b, lim), [l for l in (l1, l2) if l]] for a, b, l1, l2 in cs], lim, 0,
                                 join=join, tag=f'janken {f}', minf=mindur.CLIPMIN)
             out[f] = [(a, b, ls[0], ls[1] if len(ls) > 1 else '') for a, b, ls in L]

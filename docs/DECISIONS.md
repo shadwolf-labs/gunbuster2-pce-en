@@ -600,3 +600,17 @@ Undo: restore work/v2_voice_rows.before733.json and drop draft entries 531-569.
   palette held at power-on, possibly unreadable. Reverse: remove setcol on those lines of clips2.SCREENS.
 - Same fix for the "Backup RAM is full" screen (found while testing; v1.1 lost all extras subtitles after it): hook at $7C65 (subs2 BOOT_BACK).
   Reverse: take BOOT_BACK / GBOOT out of subs2.py and build_v2.py. Candidate disc: work/test/vol2_subZ6.
+
+## 2026-12-28 (player report on v1.2) - Vol. 2: four fixes, disc work/test/vol2_subZ10
+- Garbled subtitle + garbage graphics: voice 635's last text had no end byte (its block filled the picture header exactly). Reworded "Takaya, take
+  shelter inside the ship!" -> "Takaya, shelter inside the ship!"; build_v2 now counts the end byte and refuses a block that does not fit.
+  Reverse: old line in script/v2_voice_draft.py + work/v2_align/match.json (294) - the build then leaves voice 635 without subtitles.
+- Story choices: a choice has ONE line of 17 cells = 34 letters (33 and 34 checked on screen). 16 shortened in screen_draft.S['F091'];
+  insert_text refuses a longer one. Reverse: old texts + remove the assert in insert_text.build.
+- Radio intro: after Outtake Lines the scroll copy $8AA4 still holds $3C4 while the screen shows 0. clips2 SHOWC uses 0 for track 5 when the
+  vertical copy is $100. Reverse: remove the 'if not FOLLOW' block before 'KX2' in clips2.master.
+- Janken: the Coach's lecture after the 4th win (clip 186, already translated) was never shown, for two reasons: the game waits for it in its own
+  loop at $8069 (now -> glue JLOOP2), and its picture fills tiles $4FB-$4FF, so the line was skipped. The space is now tile $110 and all 28 letters
+  borrow label tiles $1ED-$208. Its last line ends at frame 625: the picture changes at 637, before the voice file ends (janken2.LASTFRAME).
+  Room in the glue: JCHK is now a loop. Reverse: JANKEN_CFG tiles / nfree, JANKEN_LOOP2, LASTFRAME.
+- Vol. 1 is not affected (rebuilt with these tools: identical to vol1_subU).

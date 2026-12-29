@@ -67,14 +67,17 @@ CD_WAITLOOP = 0x8874                   # 'LDA $8895 / BNE / RTS' = the loop of i
 CD_SCRIPT_PLAY = 0x9414                # script command 'play CD track n' (the Radio Drama intro, track 5)
 CD_LIST_PLAYS = (0x83C3, 0x8438)       # Outtake / Radio Drama list: 'JSR $9417' (CD play) -> JSR F, track in Y
 CHARS_FONT_CALLS = [0x9090, 0x9120]   # file 4 (sector 224, at $8000): JSR $E060 -> JSR stub F -> CLIPF -> H12 / H16
+JANKEN_LOOP2 = 0x8069                  # A5 85 05 86 D0 FA: the same with two counters, while clip 186 plays (not hooked until v1.3:
+                                       # the lecture after beating Noriko had no subtitles)
 JANKEN_LOOPS = [0x80B1, 0x819D, 0x8335, 0x8349, 0x8382, 0x83A2]   # A5 85 D0 FC (count-down waits; the rules line plays in one)
 # package: CD RAM bank $85 $0100-$0FFF is untouched all through a Janken session (work/samp/jk3, 7 min of play).
 # Letter tiles (capitals: 29 shapes): only background tiles, never the sprite area (tiles $500-$7EF - blank corners of
-# sprite frames look empty but show up as specks; $7F0+ is the sprite table): the space + 4 letters in the empty tiles
-# $4FB-$4FF, the other 24 letters borrow tiles that appear only in the band's own BAT rows 26-27 (the GU / CYOKI /
-# PA labels; their pictures are saved and put back). Band = BAT rows 26-27 (screen lines 208-223).
-JANKEN_CFG = dict(bank=0x85, addr=0xA100, end=0xB000, sec=79, pal=1, brow=26, nfree=5,
-                  tiles=[0x4FB, 0x4FC, 0x4FD, 0x4FE, 0x4FF] + list(range(0x1ED, 0x205)))
+# sprite frames look empty but show up as specks; $7F0+ is the sprite table): the space = the program's own blank background
+# tile $110, all 28 letters borrow tiles that appear only in the band's own BAT rows 26-27 (the GU / CYOKI /
+# PA labels; their pictures are saved and put back). Until v1.2 the space + 4 letters used $4FB-$4FF, which the picture of
+# the Coach's lecture (GAME CLEAR) fills: its 4 lines were skipped. Band = BAT rows 26-27 (screen lines 208-223).
+JANKEN_CFG = dict(bank=0x85, addr=0xA100, end=0xB000, sec=79, pal=1, brow=26, nfree=1,
+                  tiles=[0x110] + list(range(0x1ED, 0x209)))
 JANKEN = JANKEN_CFG if os.environ.get('NOJK') != '1' else None
 CLIP_ID = 0x73                         # $73/$74 = id the loader $51BC was given
 HDRFLAG = 0x2E1D                       # clip header byte: bit 7 = long clip (AD_CPLAY)
@@ -270,9 +273,12 @@ def glue(msec, labels, idtab=None, jk=None):
     a.label('CK0'); a.clc(); a.rts()
     if jk:
         a.label('JCHK')                                        # C = Janken package present
-        for i in range(4):
-            a.lda('abs', jk['addr'] + i); a.cmp('imm', b'GBJ1'[i]); a.bne('rel', 'CK0')
+        a.ldx('imm', 3)                                        # (no caller needs X)
+        a.label('JCK1'); a.lda('abx', jk['addr']); a.cmp('abx', 'JMG'); a.bne('rel', 'CK0'); a.dex(); a.bpl('rel', 'JCK1')
         a.sec(); a.rts()
+        a.label('JMG'); a.db(b'GBJ1')
+        a.label('JLOOP2')                                      # replaces the loop at JANKEN_LOOP2 (the Coach's lecture
+        a.jsr('abs', 'JWAIT'); a.lda('zp', 0x85); a.ora('zp', 0x86); a.bne('rel', 'JLOOP2'); a.rts()   # after the 4th win)
         a.label('TJ'); a.db(b'\0')
     a.label('ZS'); a.db(b'\0' * 8)
     a.label('SL'); a.db(b'\0'); a.label('SH'); a.db(b'\0'); a.label('TR'); a.db(b'\0'); a.label('M5'); a.db(b'\0')
@@ -452,7 +458,12 @@ def master(idtab, gsec0, sl, gl):
     a.beq('rel', 'K0')
     a.lda('abs', CD_BYR); a.clc(); a.adc('abs', 'BA+1')         # Radio): the box follows the screen's scroll; the
     a.lsr('acc'); a.lsr('acc'); a.lsr('acc'); a.sta('abs', 'BROW')   # block's BA = wanted screen x + 256 * y; map
-    a.lda('abs', CD_BXR); a.clc(); a.adc('abs', 'BA'); a.clc(); a.adc('imm', 7)   # line = screen line + BYR - 7,
+    if not FOLLOW:                                             # Radio intro (track 5, BYR $100): the screen shows BXR 0, but
+        a.lda('abs', gl['CQT']); a.cmp('imm', 5); a.bne('rel', 'KX1')   # the copy still holds $3C4 if a list screen (outtakes, a
+        a.lda('abs', CD_BYR); a.beq('rel', 'KX2')              # drama) was up before (v1.0-v1.2: text 54 pixels too far left)
+        a.label('KX1')
+    a.lda('abs', CD_BXR)
+    a.label('KX2'); a.clc(); a.adc('abs', 'BA'); a.clc(); a.adc('imm', 7)   # line = screen line + BYR - 7,
     a.lsr('acc'); a.lsr('acc'); a.lsr('acc'); a.sta('abs', 'BCOL'); a.inc('abs', 'BM')  # map x = screen x + BXR
                                                                # (measured): first whole tile at or after x / y
     a.label('K0')

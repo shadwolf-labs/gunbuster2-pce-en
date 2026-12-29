@@ -1,7 +1,7 @@
 # Top o Nerae! GunBuster Vol. 2 (PC Engine Super CD-ROM²) - English translation
 
 English fan translation of *Top o Nerae! GunBuster* Vol. 2 (トップをねらえ！ＧｕｎＢｕｓｔｅｒ, Riverhill Soft, RHCD-3005)
-by shadwolf-labs. Version 1.2. Vol. 1 has its own repository:
+by shadwolf-labs. Version 1.3. Vol. 1 has its own repository:
 [gunbuster1-pce-en](https://github.com/shadwolf-labs/gunbuster1-pce-en).
 
 **Also known as:** Aim for the Top! Gunbuster, Top wo Nerae!. **Platform:** PC Engine CD (TurboGrafx-CD / TurboGrafx-16 CD).
@@ -25,7 +25,7 @@ by shadwolf-labs. Version 1.2. Vol. 1 has its own repository:
 - Names follow the English release of the anime: Noriko Takaya, Kazumi Amano, Jung Freud, Coach Ohta ...
 
 ## Patching
-Download the patches from the [v1.2 release](https://github.com/shadwolf-labs/gunbuster2-pce-en/releases/tag/v1.2)
+Download the patches from the [v1.3 release](https://github.com/shadwolf-labs/gunbuster2-pce-en/releases/tag/v1.3)
 and apply them with an xdelta patcher (Delta Patcher, xdelta3, xdeltaUI or Rom Patcher JS):
 
 - **Redump set** "Top o Nerae! GunBuster Vol. 2 (Japan)" ([redump 2630](http://redump.org/disc/2630/),
@@ -38,6 +38,9 @@ Full instructions and all checksums (original and patched) are in `README.txt` i
 release has every file with its full name. Needs the Super CD-ROM² System Card 3.0.
 
 ## Changes
+- **1.3** (2026-12-28): Fixed a garbled subtitle in one battle scene, followed by garbage graphics that stayed on screen. Also fixed: long
+  story choices ran into the next choice, and the Radio Drama introduction could be cut off on the left. Added the missing subtitles of the
+  Coach's talk after you beat Noriko in Battle of Janken.
 - **1.2** (2026-12-27): Fixed the freeze at the save menu. Also fixed: no subtitles in the extras after the "Backup RAM is full"
   screen, and subtitles on the Contents menu, Characters and Mecha screens that could have the wrong colour.
 - **1.1** (2026-12-24): Subtitles re-timed throughout: they now start and stop with the voice. Added short lines that had no

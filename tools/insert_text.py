@@ -138,6 +138,8 @@ def build(vol, data, files=None, log=print):
             if en is None: missing += 1; continue
             prefix = '＠青'.encode('cp932') if name == 'F091' and e['kind'] == 'msg' else b''
             new = encode(en, WIDTH if e['kind'] == 'msg' else 34, prefix) + b'\0'
+            # a menu gives each choice one line of 17 cells: a wrapped rest is overwritten by the next choice (v1.0-v1.2)
+            assert e['kind'] == 'msg' or b'\r' not in new, (name, en, len(en), 'choice longer than its line (34 letters)')
             raw = bytes.fromhex(e['raw']); o = e['off']
             assert orig[o:o + len(raw)] == raw, (name, e['ja'])
             if len(new) <= len(raw) + 1: f[o:o + len(new)] = new; inplace += 1; placed.setdefault(new, 0x8000 + o)

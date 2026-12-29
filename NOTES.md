@@ -403,3 +403,14 @@ F091 story monologues + choices (~2,100 bytes), F094 (same text as Vol. 1 C13 - 
 - Palette RAM is random at power-on: a colour the screen does not set itself must be set by us (clips2 setcol).
 - Vol. 2's boot screen "Backup RAM is full" wipes the same area. It runs before $7C65 (title / main menu loader), so $7C65 (STZ $39B0) goes to
   stub F as well and the glue is read again there. Checked: the glue is back at the title, greeting and Characters intro subtitled.
+
+## Pitfalls found with the v1.2 player report (2026-12-28)
+- Header-mode cue blocks (picture header $680-$7FF, seen at $99B7-$9B36): the byte after them ($9B37) is game memory, so the last text's 00 must be on the disc.
+- "Is there green text" does not prove a subtitle is right: vol2_subD-Z6 showed the garbled line in the jump state too. testunit2 now compares the
+  engine's LEN with the text and puts junk behind header blocks.
+- Jump states hold the script file (F091 at $8000) and helper code of the disc they were made on: write the tested disc's into memory first.
+- Janken clip ids: $2F title, $30 rules, $31 chant, $32 first win (181), $36 later wins (185), $33 lose (182), $34 last lose (183), $35 draw (184),
+  $37 lecture (186). Zero page: $81 player's hand, $82 Noriko's, $83 player's stars, $84 Noriko's.
+- The Radio Drama intro (track 5) is not played again when the radio is opened again after a drama: straight to the list (track 5 not started; seen on
+  the translated disc, not compared with the original).
+- After $5C07 -> F091, choice texts are read when the menu is drawn; the choice list itself is copied earlier.

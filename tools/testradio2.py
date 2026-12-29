@@ -34,6 +34,9 @@ else:
         area = next((a for a in range(20) if isinstance(m := mem(g, a, off, 8), bytes) and m[:len(clips2.MAGIC)] == clips2.MAGIC), None) if t == TR[0] else area
         if area is None: print('master not found', text(g.call('list_memory_areas'))[:1500]); break
         for i in range(0, 4096, 256): g.call('write_memory', area=area, offset='%X' % (off + i), bytes=' '.join('%02X' % b for b in ms[i:i + 256]))
+        import subs2; R = subs2.build(); f.seek((47 * 75 + 65 + subs2.GSEC) * 2352 + 16); gl = f.read(subs2.BASE - clips2.GLUE)   # ... and the resident code
+        for ar, o, b in ((2, 5 * 0x2000 + clips2.GLUE - 0xC000, gl), (2, 5 * 0x2000 + subs2.BASE - 0xC000, R['blob']), (14, *R['stub'])):
+            for i in range(0, len(b), 256): g.call('write_memory', area=ar, offset='%X' % (o + i), bytes=' '.join('%02X' % x for x in b[i:i + 256]))
         def clk(): m = mem(g, area, off + hd, 8); return m[6] | m[7] << 8, m[4], m[0]
         for _ in range(t - int(os.environ.get('RADIOSKIP', 24))): press(g, 'down', 16, 50)                        # the first 3 presses are ignored (spoken greeting; measured 2026-12-24)
         press(g, 'I', 16, 60); w = 0

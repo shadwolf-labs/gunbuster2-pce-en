@@ -282,6 +282,8 @@ def main(name='vol2_subA'):
         for w in clips2.JANKEN_LOOPS:
             o = clips2.JANKEN_FILE_SEC * 2048 + w - 0x8000; assert data[o:o + 4] == bytes.fromhex('a585d0fc'), hex(w)
             data[o:o + 4] = bytes([0x20]) + (clips2.GLUE + 18).to_bytes(2, 'little') + b'\xea'
+        o = clips2.JANKEN_FILE_SEC * 2048 + clips2.JANKEN_LOOP2 - 0x8000; assert data[o:o + 6] == bytes.fromhex('a5850586d0fa')
+        data[o:o + 6] = bytes([0x20]) + cgl['JLOOP2'].to_bytes(2, 'little') + b'\xea' * 3
     for w, lab in zip(clips2.CHARS_FONT_CALLS if os.environ.get('NOCF') != '1' else [], ('H12', 'H16')):  # Characters program's own font calls -> glue
         o = 224 * 2048 + w - 0x8000; assert data[o:o + 3] == bytes([0x20, 0x60, 0xE0]), hex(w)
         data[o:o + 3] = bytes([0x20]) + L0['F'].to_bytes(2, 'little')     # (stub F maps bank $85; CLIPF -> lab)
@@ -367,7 +369,8 @@ def main(name='vol2_subA'):
             # header mode: block in the free tail of the picture's first sector (scene player loads it to $9337);
             # BAT copy in Super RAM $7F:$1E00, which only picture 722 (97 sectors) reaches -> not for that one
             h0 = (pn + 3) * 32 * 2048
-            raw = block(key, cues).rstrip(b'\0')
+            raw = block(key, cues).rstrip(b'\0') + b'\0'       # the last text's end byte must be on the disc: what follows
+                                                              # the sector is game memory (voice 635, v1.0-v1.2: garbage graphics)
             if pc < 97 and not any(data[h0 + 2048 - 398:h0 + 2048]) and len(raw) <= 2048 - subs2.HDR_OFF:
                 data[h0 + subs2.HDR_OFF:h0 + subs2.HDR_OFF + len(raw)] = raw
                 report[n] = len(cues); allcues[n] = cues; header.append(n); continue

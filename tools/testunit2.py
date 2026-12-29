@@ -5,7 +5,7 @@ For each unit: load the state, write the current engine (tools/subs2 build) into
 $4BC1 (the state holds the engine of the build it was made with), run to each voice start, then step frame-exactly
 from the moment AD_CPLAY returned and screenshot the middle of every cue plus 3 frames after its end, and the
 frame before each dark interval (work/v2_fades.json). Sheets: captures/units/<name>/uNN_vSSSS.png (+ .txt list).
-Checks printed: engine ACT set, cue count, whether each mid-cue shot differs from the after-cue shot in the box."""
+Checks printed: the engine's length of the last line = the text's (header blocks: with junk behind them), engine ACT set, cue count, whether each mid-cue shot differs from the after-cue shot in the box."""
 import os, json, time, sys
 sys.path.insert(0, 'tools')
 import subs2, importlib; importlib.reload(subs2)   # the server caches modules
@@ -55,10 +55,15 @@ for u in A['units']:
         for d0, d1, kind in build_v2.dark_rules(n, dark):
             if kind == 'dark': marks.append((max(0, d0 - 1), 'pre-dark', f'{d0}-{d1}'))
             elif any(s <= d0 and d1 <= e for s, e, _ in cues): marks.append(((d0 + d1) // 2, 'in-flash', f'{d0}-{d1}'))
-        marks.sort(); now = 1; shots = []
+        marks.sort(); now = 1; shots = []; badlen = []
+        JB, JN = 4 * 0x2000 + 0x1B37, 64; hdr = mem(g, 2, JB - 384, 4) == b'GBS1'   # header-mode block: what follows its sector is
+        if hdr: keep = mem(g, 2, JB, JN); poke(2, JB, bytes(0x41 + i % 26 for i in range(JN)))   # game memory - junk without 00 / 0D
+        LENOF = {(s + e) // 2: len(lines[-1]) for s, e, lines in cues}
         for f, kind, label in marks:
             if f > now: frames(g, f - now); now = f
+            if kind == 'cue' and (ln := mem(g, 2, 5 * 0x2000 + L['LEN'] - 0xC000, 1)[0]) != LENOF[f]: badlen.append((f, ln, LENOF[f]))
             p = f'{OUT}/tmp{A.get("tag", "")}_{len(shots):03d}.png'; shot(g, p); shots.append((f, kind, label, p))
+        if hdr: poke(2, JB, keep)
         # rest of the clip
         W = 4; cw, ch = 256, 242 + 28
         sheet = Image.new('RGB', (cw * W, ch * ((len(shots) + W - 1) // W or 1)), 'white'); d = ImageDraw.Draw(sheet)
@@ -79,7 +84,7 @@ for u in A['units']:
         out = f'{OUT}/u{u:02d}_v{n}.png'; sheet.save(out)
         open(out[:-4] + '.txt', 'w', encoding='utf-8').write('\n'.join(lines_txt))
         for _, _, _, p in shots: os.remove(p)
-        res = dict(unit=u, voice=n, act=act, cues=len(cues), darks=len(dark), same_box=bad, cue_without_text=nocue,
+        res = dict(unit=u, voice=n, act=act, cues=len(cues), darks=len(dark), same_box=bad, hdr=hdr, wrong_length=badlen, cue_without_text=nocue,
                    text_before_dark=textdark, sheet=out)
         print(json.dumps(res)); open(f'{OUT}/results.jsonl', 'a').write(json.dumps(res) + '\n')
     ret = time.time() - t0 < 600
